@@ -8,6 +8,7 @@ from .mission_gallery import MissionGalleryGenerator, compute_shannon_entropy
 from .dashboard_generator import MissionDashboardGenerator
 from .zoomed_scene_loader import ZOOMED_MISSION_HOTSPOTS, ZoomedSceneLoader
 from .submeter_highres_loader import SUBMETER_HOTSPOTS, SubmeterHighresSceneLoader
+from .training_dataset_downloader import TRAINING_DATASETS, TrainingDatasetDownloader
 
 __all__ = [
     "ChangeDetectionDataset",
@@ -23,4 +24,6 @@ __all__ = [
     "ZoomedSceneLoader",
     "SUBMETER_HOTSPOTS",
     "SubmeterHighresSceneLoader",
+    "TRAINING_DATASETS",
+    "TrainingDatasetDownloader",
 ]

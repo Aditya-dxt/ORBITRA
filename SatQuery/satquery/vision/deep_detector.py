@@ -180,8 +180,12 @@ class DeepSiameseChangeDetector:
         # Binary thresholding
         binary_raw = (heatmap >= self.threshold).astype(np.uint8) * 255
 
-        # Morphological opening (remove speckle) and closing (fill building footprints)
+        # Morphological filtering: preserve thin/small objects (e.g. vehicles) when min_contour_area <= 15
         kernel = cv2.getStructuringElement(cv2.MORPH_RECT, (3, 3))
+        if self.min_contour_area <= 15:
+            closed = cv2.morphologyEx(binary_raw, cv2.MORPH_CLOSE, kernel)
+            return heatmap.astype(np.float32), closed
+
         opened = cv2.morphologyEx(binary_raw, cv2.MORPH_OPEN, kernel)
         closed = cv2.morphologyEx(opened, cv2.MORPH_CLOSE, kernel)
 

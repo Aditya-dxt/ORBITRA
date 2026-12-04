@@ -189,6 +189,26 @@ python -c "import json, sys; sys.path.insert(0, 'ARES'); from ares.schemas.satqu
      ```
    - This adaptively selects `STRONGER_MODEL` for moderate-uncertainty candidates ($u \in [0.30, 0.65]$), expending 1,450 J per candidate with zero drone flight energy.
 
+### Training & Fine-Tuning on Genuine VHR Datasets (Vehicles, Roads & Buildings)
+
+1. **Download Genuine Real Bitemporal Training Datasets:**
+   - **`cdd_real` (Recommended for small vehicles, roads & buildings):** Extracts strictly the **Real Google Earth** subset (`16,000` pairs at $0.03\text{ m}$–$1.0\text{ m/pixel}$, skipping synthetic pairs) into `SatQuery/data/training_datasets/CDD_Real/`:
+     ```powershell
+     python SatQuery/examples/download_training_datasets.py --dataset cdd_real
+     ```
+   - **Additional real datasets (`levir_cd`, `levir_mci`):**
+     ```powershell
+     python SatQuery/examples/download_training_datasets.py --list
+     python SatQuery/examples/download_training_datasets.py --dataset levir_cd
+     ```
+
+2. **Fine-Tune `SiameseUNetAttention` (with Hybrid Focal-BCE + Soft Dice Loss):**
+   - Install PyTorch with CUDA support (`pip install torch torchvision --index-url https://download.pytorch.org/whl/cu124`) and run:
+     ```powershell
+     python SatQuery/examples/train_siamese_model.py --dataset-dir SatQuery/data/training_datasets/CDD_Real --resume SatQuery/models/checkpoints/best_siamese_model.pth
+     ```
+   - To preserve small vehicle detections during inference, set `min_contour_area <= 15` (e.g. `min_contour_area=6`) in `DeepSiameseChangeDetector`.
+
 ---
 
 ## 📋 Running Implementation Log
