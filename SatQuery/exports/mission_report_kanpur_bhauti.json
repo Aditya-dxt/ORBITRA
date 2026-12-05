@@ -1,70 +1,238 @@
 {
   "mission_summary": {
-    "policy_id": "B3",
-    "policy_name": "Joint Policy",
+    "policy_id": "B2",
+    "policy_name": "Adaptive Computation",
     "provenance": "SIMULATED",
     "initial_battery_joules": 180000.0,
     "initial_battery_wh": 50.0,
-    "final_battery_joules": 179750.0,
-    "final_battery_wh": 49.93,
-    "total_energy_spent_actions_joules": 250.0,
-    "total_energy_spent_actions_wh": 0.07,
-    "return_flight_energy_joules": 0.0,
-    "return_flight_energy_wh": 0.0,
+    "final_battery_joules": 9259.7,
+    "final_battery_wh": 2.57,
+    "total_energy_spent_actions_joules": 130466.9,
+    "total_energy_spent_actions_wh": 36.24,
+    "return_flight_energy_joules": 40273.4,
+    "return_flight_energy_wh": 11.19,
     "safe_return_completed": true,
-    "candidates_total": 5,
-    "candidates_inspected": 5,
-    "candidates_deferred": 0,
+    "candidates_total": 77,
+    "candidates_inspected": 25,
+    "candidates_deferred": 52,
     "candidates_skipped": 0,
-    "ledger_records_count": 6,
-    "summary_message": "[SIMULATED] Sortie under B3 (Joint Policy) completed: 5 inspected, 0 skipped, 0 deferred. Safe return: True."
+    "ledger_records_count": 27,
+    "summary_message": "[SIMULATED] Sortie under B2 (Adaptive Computation) completed: 25 inspected, 0 skipped, 52 deferred. Safe return: True."
   },
   "decisions": [
     {
       "step": 1,
-      "candidate_id": "cand_sq_levir_004",
-      "action": "HUMAN_REVIEW",
-      "cost_wh": 0.0139,
+      "candidate_id": "cand_sq_levir_077",
+      "action": "RECAPTURE",
+      "cost_wh": 18.2028,
       "reserve_feasible": true,
-      "reason": "[B3-JOINT] Best joint score 0.0760 for candidate 'cand_sq_levir_004' + HUMAN_REVIEW. w=4.0, u=1.00, reduction=95%, cost=50J"
+      "reason": "High uncertainty (0.95) and high importance (4.0) warrant physical RECAPTURE sortie; return reserve satisfied."
     },
     {
       "step": 2,
-      "candidate_id": "cand_sq_levir_005",
-      "action": "HUMAN_REVIEW",
-      "cost_wh": 0.0139,
+      "candidate_id": "cand_sq_levir_076",
+      "action": "RECAPTURE",
+      "cost_wh": 2.8254,
       "reserve_feasible": true,
-      "reason": "[B3-JOINT] Best joint score 0.0760 for candidate 'cand_sq_levir_005' + HUMAN_REVIEW. w=4.0, u=1.00, reduction=95%, cost=50J"
+      "reason": "High uncertainty (0.92) and high importance (4.0) warrant physical RECAPTURE sortie; return reserve satisfied."
     },
     {
       "step": 3,
-      "candidate_id": "cand_sq_levir_003",
-      "action": "HUMAN_REVIEW",
-      "cost_wh": 0.0139,
+      "candidate_id": "cand_sq_levir_075",
+      "action": "RECAPTURE",
+      "cost_wh": 2.5644,
       "reserve_feasible": true,
-      "reason": "[B3-JOINT] Best joint score 0.0758 for candidate 'cand_sq_levir_003' + HUMAN_REVIEW. w=4.0, u=1.00, reduction=95%, cost=50J"
+      "reason": "High uncertainty (0.91) and high importance (4.0) warrant physical RECAPTURE sortie; return reserve satisfied."
     },
     {
       "step": 4,
-      "candidate_id": "cand_sq_levir_002",
-      "action": "HUMAN_REVIEW",
-      "cost_wh": 0.0139,
+      "candidate_id": "cand_sq_levir_046",
+      "action": "STRONGER_MODEL",
+      "cost_wh": 0.4028,
       "reserve_feasible": true,
-      "reason": "[B3-JOINT] Best joint score 0.0380 for candidate 'cand_sq_levir_002' + HUMAN_REVIEW. w=2.0, u=1.00, reduction=95%, cost=50J"
+      "reason": "Physical recapture infeasible under reserve or restricted by budget (52.8%); adaptively downscaled to STRONGER_MODEL inference."
     },
     {
       "step": 5,
-      "candidate_id": "cand_sq_levir_001",
-      "action": "HUMAN_REVIEW",
-      "cost_wh": 0.0139,
+      "candidate_id": "cand_sq_levir_052",
+      "action": "STRONGER_MODEL",
+      "cost_wh": 0.4028,
       "reserve_feasible": true,
-      "reason": "[B3-JOINT] Best joint score 0.0380 for candidate 'cand_sq_levir_001' + HUMAN_REVIEW. w=2.0, u=1.00, reduction=95%, cost=50J"
+      "reason": "Physical recapture infeasible under reserve or restricted by budget (52.0%); adaptively downscaled to STRONGER_MODEL inference."
     },
     {
       "step": 6,
-      "candidate_id": "MISSION_RETURN",
+      "candidate_id": "cand_sq_levir_027",
+      "action": "HUMAN_REVIEW",
+      "cost_wh": 0.0139,
+      "reserve_feasible": true,
+      "reason": "Energy budget too low for automated models; routed to HUMAN_REVIEW queue."
+    },
+    {
+      "step": 7,
+      "candidate_id": "cand_sq_levir_060",
+      "action": "HUMAN_REVIEW",
+      "cost_wh": 0.0139,
+      "reserve_feasible": true,
+      "reason": "Energy budget too low for automated models; routed to HUMAN_REVIEW queue."
+    },
+    {
+      "step": 8,
+      "candidate_id": "cand_sq_levir_071",
+      "action": "RECAPTURE",
+      "cost_wh": 10.8009,
+      "reserve_feasible": true,
+      "reason": "High uncertainty (0.89) and high importance (4.0) warrant physical RECAPTURE sortie; return reserve satisfied."
+    },
+    {
+      "step": 9,
+      "candidate_id": "cand_sq_levir_007",
+      "action": "STRONGER_MODEL",
+      "cost_wh": 0.4028,
+      "reserve_feasible": true,
+      "reason": "Physical recapture infeasible under reserve or restricted by budget (29.5%); adaptively downscaled to STRONGER_MODEL inference."
+    },
+    {
+      "step": 10,
+      "candidate_id": "cand_sq_levir_038",
+      "action": "STRONGER_MODEL",
+      "cost_wh": 0.4028,
+      "reserve_feasible": true,
+      "reason": "Physical recapture infeasible under reserve or restricted by budget (28.7%); adaptively downscaled to STRONGER_MODEL inference."
+    },
+    {
+      "step": 11,
+      "candidate_id": "cand_sq_levir_049",
+      "action": "HUMAN_REVIEW",
+      "cost_wh": 0.0139,
+      "reserve_feasible": true,
+      "reason": "Energy budget too low for automated models; routed to HUMAN_REVIEW queue."
+    },
+    {
+      "step": 12,
+      "candidate_id": "cand_sq_levir_008",
+      "action": "HUMAN_REVIEW",
+      "cost_wh": 0.0139,
+      "reserve_feasible": true,
+      "reason": "Energy budget too low for automated models; routed to HUMAN_REVIEW queue."
+    },
+    {
+      "step": 13,
+      "candidate_id": "cand_sq_levir_009",
+      "action": "HUMAN_REVIEW",
+      "cost_wh": 0.0139,
+      "reserve_feasible": true,
+      "reason": "Energy budget too low for automated models; routed to HUMAN_REVIEW queue."
+    },
+    {
+      "step": 14,
+      "candidate_id": "cand_sq_levir_013",
+      "action": "HUMAN_REVIEW",
+      "cost_wh": 0.0139,
+      "reserve_feasible": true,
+      "reason": "Energy budget too low for automated models; routed to HUMAN_REVIEW queue."
+    },
+    {
+      "step": 15,
+      "candidate_id": "cand_sq_levir_034",
+      "action": "HUMAN_REVIEW",
+      "cost_wh": 0.0139,
+      "reserve_feasible": true,
+      "reason": "Energy budget too low for automated models; routed to HUMAN_REVIEW queue."
+    },
+    {
+      "step": 16,
+      "candidate_id": "cand_sq_levir_068",
+      "action": "HUMAN_REVIEW",
+      "cost_wh": 0.0139,
+      "reserve_feasible": true,
+      "reason": "Energy budget too low for automated models; routed to HUMAN_REVIEW queue."
+    },
+    {
+      "step": 17,
+      "candidate_id": "cand_sq_levir_014",
+      "action": "HUMAN_REVIEW",
+      "cost_wh": 0.0139,
+      "reserve_feasible": true,
+      "reason": "Energy budget too low for automated models; routed to HUMAN_REVIEW queue."
+    },
+    {
+      "step": 18,
+      "candidate_id": "cand_sq_levir_035",
+      "action": "HUMAN_REVIEW",
+      "cost_wh": 0.0139,
+      "reserve_feasible": true,
+      "reason": "Energy budget too low for automated models; routed to HUMAN_REVIEW queue."
+    },
+    {
+      "step": 19,
+      "candidate_id": "cand_sq_levir_074",
+      "action": "HUMAN_REVIEW",
+      "cost_wh": 0.0139,
+      "reserve_feasible": true,
+      "reason": "Energy budget too low for automated models; routed to HUMAN_REVIEW queue."
+    },
+    {
+      "step": 20,
+      "candidate_id": "cand_sq_levir_022",
+      "action": "HUMAN_REVIEW",
+      "cost_wh": 0.0139,
+      "reserve_feasible": true,
+      "reason": "Energy budget too low for automated models; routed to HUMAN_REVIEW queue."
+    },
+    {
+      "step": 21,
+      "candidate_id": "cand_sq_levir_039",
+      "action": "HUMAN_REVIEW",
+      "cost_wh": 0.0139,
+      "reserve_feasible": true,
+      "reason": "Energy budget too low for automated models; routed to HUMAN_REVIEW queue."
+    },
+    {
+      "step": 22,
+      "candidate_id": "cand_sq_levir_051",
+      "action": "HUMAN_REVIEW",
+      "cost_wh": 0.0139,
+      "reserve_feasible": true,
+      "reason": "Energy budget too low for automated models; routed to HUMAN_REVIEW queue."
+    },
+    {
+      "step": 23,
+      "candidate_id": "cand_sq_levir_067",
+      "action": "HUMAN_REVIEW",
+      "cost_wh": 0.0139,
+      "reserve_feasible": true,
+      "reason": "Energy budget too low for automated models; routed to HUMAN_REVIEW queue."
+    },
+    {
+      "step": 24,
+      "candidate_id": "cand_sq_levir_036",
+      "action": "HUMAN_REVIEW",
+      "cost_wh": 0.0139,
+      "reserve_feasible": true,
+      "reason": "Energy budget too low for automated models; routed to HUMAN_REVIEW queue."
+    },
+    {
+      "step": 25,
+      "candidate_id": "cand_sq_levir_053",
+      "action": "HUMAN_REVIEW",
+      "cost_wh": 0.0139,
+      "reserve_feasible": true,
+      "reason": "Energy budget too low for automated models; routed to HUMAN_REVIEW queue."
+    },
+    {
+      "step": 26,
+      "candidate_id": "cand_sq_levir_043",
       "action": "RETURN_HOME",
       "cost_wh": 0.0,
+      "reserve_feasible": false,
+      "reason": "Return reserve constraint prevents all available verification actions."
+    },
+    {
+      "step": 27,
+      "candidate_id": "MISSION_RETURN",
+      "action": "RETURN_HOME",
+      "cost_wh": 11.1871,
       "reserve_feasible": true,
       "reason": "UAV transit from mission position back to home base"
     }
@@ -72,38 +240,566 @@
   "candidates": [
     {
       "candidate_id": "cand_sq_levir_001",
-      "predicted_change": "vegetation_clearing",
-      "confidence": 0.4819,
-      "uncertainty": 0.9991,
-      "action_selected": "HUMAN_REVIEW"
+      "predicted_change": "urban_building_construction",
+      "confidence": 0.2971,
+      "uncertainty": 0.8778,
+      "action_selected": "UNPROCESSED"
     },
     {
       "candidate_id": "cand_sq_levir_002",
       "predicted_change": "vegetation_clearing",
-      "confidence": 0.5137,
-      "uncertainty": 0.9995,
-      "action_selected": "HUMAN_REVIEW"
+      "confidence": 0.297,
+      "uncertainty": 0.8776,
+      "action_selected": "UNPROCESSED"
     },
     {
       "candidate_id": "cand_sq_levir_003",
-      "predicted_change": "urban_building_construction",
-      "confidence": 0.4716,
-      "uncertainty": 0.9977,
-      "action_selected": "HUMAN_REVIEW"
+      "predicted_change": "vegetation_clearing",
+      "confidence": 0.3038,
+      "uncertainty": 0.8858,
+      "action_selected": "UNPROCESSED"
     },
     {
       "candidate_id": "cand_sq_levir_004",
       "predicted_change": "urban_building_construction",
-      "confidence": 0.508,
-      "uncertainty": 0.9998,
-      "action_selected": "HUMAN_REVIEW"
+      "confidence": 0.2974,
+      "uncertainty": 0.8781,
+      "action_selected": "UNPROCESSED"
     },
     {
       "candidate_id": "cand_sq_levir_005",
+      "predicted_change": "vegetation_clearing",
+      "confidence": 0.2967,
+      "uncertainty": 0.8772,
+      "action_selected": "UNPROCESSED"
+    },
+    {
+      "candidate_id": "cand_sq_levir_006",
       "predicted_change": "urban_building_construction",
-      "confidence": 0.4858,
-      "uncertainty": 0.9994,
+      "confidence": 0.2962,
+      "uncertainty": 0.8766,
+      "action_selected": "UNPROCESSED"
+    },
+    {
+      "candidate_id": "cand_sq_levir_007",
+      "predicted_change": "urban_building_construction",
+      "confidence": 0.3053,
+      "uncertainty": 0.8877,
+      "action_selected": "STRONGER_MODEL",
+      "recomputed_confidence": 0.2194,
+      "recomputed_uncertainty": 0.7591,
+      "measured_delta_uncertainty": 0.1286,
+      "imagery_source": "DISK_FILE_REAL",
+      "ares_assumed_reduction": "40% (u * 0.60)",
+      "ares_energy_billed_joules": 1450.0
+    },
+    {
+      "candidate_id": "cand_sq_levir_008",
+      "predicted_change": "urban_building_construction",
+      "confidence": 0.3043,
+      "uncertainty": 0.8865,
       "action_selected": "HUMAN_REVIEW"
+    },
+    {
+      "candidate_id": "cand_sq_levir_009",
+      "predicted_change": "urban_building_construction",
+      "confidence": 0.3043,
+      "uncertainty": 0.8865,
+      "action_selected": "HUMAN_REVIEW"
+    },
+    {
+      "candidate_id": "cand_sq_levir_010",
+      "predicted_change": "urban_building_construction",
+      "confidence": 0.2941,
+      "uncertainty": 0.8739,
+      "action_selected": "UNPROCESSED"
+    },
+    {
+      "candidate_id": "cand_sq_levir_011",
+      "predicted_change": "urban_building_construction",
+      "confidence": 0.2968,
+      "uncertainty": 0.8774,
+      "action_selected": "UNPROCESSED"
+    },
+    {
+      "candidate_id": "cand_sq_levir_012",
+      "predicted_change": "urban_building_construction",
+      "confidence": 0.295,
+      "uncertainty": 0.8751,
+      "action_selected": "UNPROCESSED"
+    },
+    {
+      "candidate_id": "cand_sq_levir_013",
+      "predicted_change": "urban_building_construction",
+      "confidence": 0.3038,
+      "uncertainty": 0.8859,
+      "action_selected": "HUMAN_REVIEW"
+    },
+    {
+      "candidate_id": "cand_sq_levir_014",
+      "predicted_change": "urban_building_construction",
+      "confidence": 0.3032,
+      "uncertainty": 0.8852,
+      "action_selected": "HUMAN_REVIEW"
+    },
+    {
+      "candidate_id": "cand_sq_levir_015",
+      "predicted_change": "urban_building_construction",
+      "confidence": 0.2988,
+      "uncertainty": 0.8798,
+      "action_selected": "UNPROCESSED"
+    },
+    {
+      "candidate_id": "cand_sq_levir_016",
+      "predicted_change": "urban_building_construction",
+      "confidence": 0.2946,
+      "uncertainty": 0.8746,
+      "action_selected": "UNPROCESSED"
+    },
+    {
+      "candidate_id": "cand_sq_levir_017",
+      "predicted_change": "urban_building_construction",
+      "confidence": 0.2939,
+      "uncertainty": 0.8736,
+      "action_selected": "UNPROCESSED"
+    },
+    {
+      "candidate_id": "cand_sq_levir_018",
+      "predicted_change": "vegetation_clearing",
+      "confidence": 0.2981,
+      "uncertainty": 0.8789,
+      "action_selected": "UNPROCESSED"
+    },
+    {
+      "candidate_id": "cand_sq_levir_019",
+      "predicted_change": "urban_building_construction",
+      "confidence": 0.2966,
+      "uncertainty": 0.8771,
+      "action_selected": "UNPROCESSED"
+    },
+    {
+      "candidate_id": "cand_sq_levir_020",
+      "predicted_change": "urban_building_construction",
+      "confidence": 0.2984,
+      "uncertainty": 0.8793,
+      "action_selected": "UNPROCESSED"
+    },
+    {
+      "candidate_id": "cand_sq_levir_021",
+      "predicted_change": "urban_building_construction",
+      "confidence": 0.2931,
+      "uncertainty": 0.8727,
+      "action_selected": "UNPROCESSED"
+    },
+    {
+      "candidate_id": "cand_sq_levir_022",
+      "predicted_change": "urban_building_construction",
+      "confidence": 0.3022,
+      "uncertainty": 0.884,
+      "action_selected": "HUMAN_REVIEW"
+    },
+    {
+      "candidate_id": "cand_sq_levir_023",
+      "predicted_change": "urban_building_construction",
+      "confidence": 0.2974,
+      "uncertainty": 0.8781,
+      "action_selected": "UNPROCESSED"
+    },
+    {
+      "candidate_id": "cand_sq_levir_024",
+      "predicted_change": "vegetation_clearing",
+      "confidence": 0.2989,
+      "uncertainty": 0.8799,
+      "action_selected": "UNPROCESSED"
+    },
+    {
+      "candidate_id": "cand_sq_levir_025",
+      "predicted_change": "urban_building_construction",
+      "confidence": 0.2992,
+      "uncertainty": 0.8803,
+      "action_selected": "UNPROCESSED"
+    },
+    {
+      "candidate_id": "cand_sq_levir_026",
+      "predicted_change": "urban_building_construction",
+      "confidence": 0.2977,
+      "uncertainty": 0.8785,
+      "action_selected": "UNPROCESSED"
+    },
+    {
+      "candidate_id": "cand_sq_levir_027",
+      "predicted_change": "urban_building_construction",
+      "confidence": 0.3059,
+      "uncertainty": 0.8884,
+      "action_selected": "HUMAN_REVIEW"
+    },
+    {
+      "candidate_id": "cand_sq_levir_028",
+      "predicted_change": "urban_building_construction",
+      "confidence": 0.2945,
+      "uncertainty": 0.8744,
+      "action_selected": "UNPROCESSED"
+    },
+    {
+      "candidate_id": "cand_sq_levir_029",
+      "predicted_change": "urban_building_construction",
+      "confidence": 0.2975,
+      "uncertainty": 0.8782,
+      "action_selected": "UNPROCESSED"
+    },
+    {
+      "candidate_id": "cand_sq_levir_030",
+      "predicted_change": "urban_building_construction",
+      "confidence": 0.2953,
+      "uncertainty": 0.8755,
+      "action_selected": "UNPROCESSED"
+    },
+    {
+      "candidate_id": "cand_sq_levir_031",
+      "predicted_change": "urban_building_construction",
+      "confidence": 0.2963,
+      "uncertainty": 0.8767,
+      "action_selected": "UNPROCESSED"
+    },
+    {
+      "candidate_id": "cand_sq_levir_032",
+      "predicted_change": "urban_building_construction",
+      "confidence": 0.2918,
+      "uncertainty": 0.871,
+      "action_selected": "UNPROCESSED"
+    },
+    {
+      "candidate_id": "cand_sq_levir_033",
+      "predicted_change": "urban_building_construction",
+      "confidence": 0.2959,
+      "uncertainty": 0.8763,
+      "action_selected": "UNPROCESSED"
+    },
+    {
+      "candidate_id": "cand_sq_levir_034",
+      "predicted_change": "urban_building_construction",
+      "confidence": 0.3038,
+      "uncertainty": 0.8859,
+      "action_selected": "HUMAN_REVIEW"
+    },
+    {
+      "candidate_id": "cand_sq_levir_035",
+      "predicted_change": "urban_building_construction",
+      "confidence": 0.3029,
+      "uncertainty": 0.8848,
+      "action_selected": "HUMAN_REVIEW"
+    },
+    {
+      "candidate_id": "cand_sq_levir_036",
+      "predicted_change": "urban_building_construction",
+      "confidence": 0.3003,
+      "uncertainty": 0.8816,
+      "action_selected": "HUMAN_REVIEW"
+    },
+    {
+      "candidate_id": "cand_sq_levir_037",
+      "predicted_change": "urban_building_construction",
+      "confidence": 0.2974,
+      "uncertainty": 0.8781,
+      "action_selected": "UNPROCESSED"
+    },
+    {
+      "candidate_id": "cand_sq_levir_038",
+      "predicted_change": "urban_building_construction",
+      "confidence": 0.3049,
+      "uncertainty": 0.8872,
+      "action_selected": "STRONGER_MODEL",
+      "recomputed_confidence": 0.1835,
+      "recomputed_uncertainty": 0.6876,
+      "measured_delta_uncertainty": 0.1996,
+      "imagery_source": "DISK_FILE_REAL",
+      "ares_assumed_reduction": "40% (u * 0.60)",
+      "ares_energy_billed_joules": 1450.0
+    },
+    {
+      "candidate_id": "cand_sq_levir_039",
+      "predicted_change": "urban_building_construction",
+      "confidence": 0.302,
+      "uncertainty": 0.8837,
+      "action_selected": "HUMAN_REVIEW"
+    },
+    {
+      "candidate_id": "cand_sq_levir_040",
+      "predicted_change": "urban_building_construction",
+      "confidence": 0.2958,
+      "uncertainty": 0.8761,
+      "action_selected": "UNPROCESSED"
+    },
+    {
+      "candidate_id": "cand_sq_levir_041",
+      "predicted_change": "urban_building_construction",
+      "confidence": 0.2951,
+      "uncertainty": 0.8753,
+      "action_selected": "UNPROCESSED"
+    },
+    {
+      "candidate_id": "cand_sq_levir_042",
+      "predicted_change": "urban_building_construction",
+      "confidence": 0.2944,
+      "uncertainty": 0.8744,
+      "action_selected": "UNPROCESSED"
+    },
+    {
+      "candidate_id": "cand_sq_levir_043",
+      "predicted_change": "urban_building_construction",
+      "confidence": 0.2994,
+      "uncertainty": 0.8806,
+      "action_selected": "RETURN_HOME"
+    },
+    {
+      "candidate_id": "cand_sq_levir_044",
+      "predicted_change": "urban_building_construction",
+      "confidence": 0.2989,
+      "uncertainty": 0.88,
+      "action_selected": "UNPROCESSED"
+    },
+    {
+      "candidate_id": "cand_sq_levir_045",
+      "predicted_change": "urban_building_construction",
+      "confidence": 0.2955,
+      "uncertainty": 0.8757,
+      "action_selected": "UNPROCESSED"
+    },
+    {
+      "candidate_id": "cand_sq_levir_046",
+      "predicted_change": "urban_building_construction",
+      "confidence": 0.3067,
+      "uncertainty": 0.8893,
+      "action_selected": "STRONGER_MODEL",
+      "recomputed_confidence": 0.1637,
+      "recomputed_uncertainty": 0.643,
+      "measured_delta_uncertainty": 0.2463,
+      "imagery_source": "DISK_FILE_REAL",
+      "ares_assumed_reduction": "40% (u * 0.60)",
+      "ares_energy_billed_joules": 1450.0
+    },
+    {
+      "candidate_id": "cand_sq_levir_047",
+      "predicted_change": "urban_building_construction",
+      "confidence": 0.2972,
+      "uncertainty": 0.8779,
+      "action_selected": "UNPROCESSED"
+    },
+    {
+      "candidate_id": "cand_sq_levir_048",
+      "predicted_change": "urban_building_construction",
+      "confidence": 0.2943,
+      "uncertainty": 0.8742,
+      "action_selected": "UNPROCESSED"
+    },
+    {
+      "candidate_id": "cand_sq_levir_049",
+      "predicted_change": "urban_building_construction",
+      "confidence": 0.3044,
+      "uncertainty": 0.8866,
+      "action_selected": "HUMAN_REVIEW"
+    },
+    {
+      "candidate_id": "cand_sq_levir_050",
+      "predicted_change": "urban_building_construction",
+      "confidence": 0.2984,
+      "uncertainty": 0.8794,
+      "action_selected": "UNPROCESSED"
+    },
+    {
+      "candidate_id": "cand_sq_levir_051",
+      "predicted_change": "urban_building_construction",
+      "confidence": 0.3007,
+      "uncertainty": 0.8821,
+      "action_selected": "HUMAN_REVIEW"
+    },
+    {
+      "candidate_id": "cand_sq_levir_052",
+      "predicted_change": "urban_building_construction",
+      "confidence": 0.3065,
+      "uncertainty": 0.8891,
+      "action_selected": "STRONGER_MODEL",
+      "recomputed_confidence": 0.1649,
+      "recomputed_uncertainty": 0.6459,
+      "measured_delta_uncertainty": 0.2432,
+      "imagery_source": "DISK_FILE_REAL",
+      "ares_assumed_reduction": "40% (u * 0.60)",
+      "ares_energy_billed_joules": 1450.0
+    },
+    {
+      "candidate_id": "cand_sq_levir_053",
+      "predicted_change": "urban_building_construction",
+      "confidence": 0.2999,
+      "uncertainty": 0.8811,
+      "action_selected": "HUMAN_REVIEW"
+    },
+    {
+      "candidate_id": "cand_sq_levir_054",
+      "predicted_change": "urban_building_construction",
+      "confidence": 0.2958,
+      "uncertainty": 0.8761,
+      "action_selected": "UNPROCESSED"
+    },
+    {
+      "candidate_id": "cand_sq_levir_055",
+      "predicted_change": "vegetation_clearing",
+      "confidence": 0.3043,
+      "uncertainty": 0.8865,
+      "action_selected": "UNPROCESSED"
+    },
+    {
+      "candidate_id": "cand_sq_levir_056",
+      "predicted_change": "urban_building_construction",
+      "confidence": 0.2976,
+      "uncertainty": 0.8784,
+      "action_selected": "UNPROCESSED"
+    },
+    {
+      "candidate_id": "cand_sq_levir_057",
+      "predicted_change": "urban_building_construction",
+      "confidence": 0.2965,
+      "uncertainty": 0.877,
+      "action_selected": "UNPROCESSED"
+    },
+    {
+      "candidate_id": "cand_sq_levir_058",
+      "predicted_change": "urban_building_construction",
+      "confidence": 0.2957,
+      "uncertainty": 0.876,
+      "action_selected": "UNPROCESSED"
+    },
+    {
+      "candidate_id": "cand_sq_levir_059",
+      "predicted_change": "urban_building_construction",
+      "confidence": 0.2987,
+      "uncertainty": 0.8797,
+      "action_selected": "UNPROCESSED"
+    },
+    {
+      "candidate_id": "cand_sq_levir_060",
+      "predicted_change": "urban_building_construction",
+      "confidence": 0.3056,
+      "uncertainty": 0.8881,
+      "action_selected": "HUMAN_REVIEW"
+    },
+    {
+      "candidate_id": "cand_sq_levir_061",
+      "predicted_change": "vegetation_clearing",
+      "confidence": 0.3084,
+      "uncertainty": 0.8913,
+      "action_selected": "UNPROCESSED"
+    },
+    {
+      "candidate_id": "cand_sq_levir_062",
+      "predicted_change": "vegetation_clearing",
+      "confidence": 0.296,
+      "uncertainty": 0.8763,
+      "action_selected": "UNPROCESSED"
+    },
+    {
+      "candidate_id": "cand_sq_levir_063",
+      "predicted_change": "vegetation_clearing",
+      "confidence": 0.2999,
+      "uncertainty": 0.8812,
+      "action_selected": "UNPROCESSED"
+    },
+    {
+      "candidate_id": "cand_sq_levir_064",
+      "predicted_change": "urban_building_construction",
+      "confidence": 0.2956,
+      "uncertainty": 0.8759,
+      "action_selected": "UNPROCESSED"
+    },
+    {
+      "candidate_id": "cand_sq_levir_065",
+      "predicted_change": "urban_building_construction",
+      "confidence": 0.2995,
+      "uncertainty": 0.8806,
+      "action_selected": "UNPROCESSED"
+    },
+    {
+      "candidate_id": "cand_sq_levir_066",
+      "predicted_change": "urban_building_construction",
+      "confidence": 0.298,
+      "uncertainty": 0.8788,
+      "action_selected": "UNPROCESSED"
+    },
+    {
+      "candidate_id": "cand_sq_levir_067",
+      "predicted_change": "urban_building_construction",
+      "confidence": 0.3004,
+      "uncertainty": 0.8818,
+      "action_selected": "HUMAN_REVIEW"
+    },
+    {
+      "candidate_id": "cand_sq_levir_068",
+      "predicted_change": "urban_building_construction",
+      "confidence": 0.3034,
+      "uncertainty": 0.8854,
+      "action_selected": "HUMAN_REVIEW"
+    },
+    {
+      "candidate_id": "cand_sq_levir_069",
+      "predicted_change": "urban_building_construction",
+      "confidence": 0.2968,
+      "uncertainty": 0.8773,
+      "action_selected": "UNPROCESSED"
+    },
+    {
+      "candidate_id": "cand_sq_levir_070",
+      "predicted_change": "urban_building_construction",
+      "confidence": 0.2987,
+      "uncertainty": 0.8797,
+      "action_selected": "UNPROCESSED"
+    },
+    {
+      "candidate_id": "cand_sq_levir_071",
+      "predicted_change": "urban_building_construction",
+      "confidence": 0.3057,
+      "uncertainty": 0.8881,
+      "action_selected": "RECAPTURE"
+    },
+    {
+      "candidate_id": "cand_sq_levir_072",
+      "predicted_change": "vegetation_clearing",
+      "confidence": 0.3054,
+      "uncertainty": 0.8878,
+      "action_selected": "UNPROCESSED"
+    },
+    {
+      "candidate_id": "cand_sq_levir_073",
+      "predicted_change": "vegetation_clearing",
+      "confidence": 0.303,
+      "uncertainty": 0.8849,
+      "action_selected": "UNPROCESSED"
+    },
+    {
+      "candidate_id": "cand_sq_levir_074",
+      "predicted_change": "urban_building_construction",
+      "confidence": 0.3028,
+      "uncertainty": 0.8847,
+      "action_selected": "HUMAN_REVIEW"
+    },
+    {
+      "candidate_id": "cand_sq_levir_075",
+      "predicted_change": "urban_building_construction",
+      "confidence": 0.3206,
+      "uncertainty": 0.9051,
+      "action_selected": "RECAPTURE"
+    },
+    {
+      "candidate_id": "cand_sq_levir_076",
+      "predicted_change": "road_infrastructure",
+      "confidence": 0.334,
+      "uncertainty": 0.9189,
+      "action_selected": "RECAPTURE"
+    },
+    {
+      "candidate_id": "cand_sq_levir_077",
+      "predicted_change": "road_infrastructure",
+      "confidence": 0.3669,
+      "uncertainty": 0.9482,
+      "action_selected": "RECAPTURE"
     }
   ]
 }

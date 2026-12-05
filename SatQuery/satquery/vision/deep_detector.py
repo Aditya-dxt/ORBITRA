@@ -108,7 +108,14 @@ class DeepSiameseChangeDetector:
         return pre_f, post_f
 
     def _infer_pytorch(self, pre_f: np.ndarray, post_f: np.ndarray) -> np.ndarray:
-        """Run PyTorch Siamese ResNet-34 forward pass."""
+        """Run PyTorch Siamese ResNet-34 forward pass with multiple-of-32 padding."""
+        h, w = pre_f.shape[:2]
+        pad_h = (32 - (h % 32)) % 32
+        pad_w = (32 - (w % 32)) % 32
+        if pad_h or pad_w:
+            pre_f = cv2.copyMakeBorder(pre_f, 0, pad_h, 0, pad_w, cv2.BORDER_REFLECT_101)
+            post_f = cv2.copyMakeBorder(post_f, 0, pad_h, 0, pad_w, cv2.BORDER_REFLECT_101)
+
         # Mean/std normalization (ImageNet)
         mean = np.array([0.485, 0.456, 0.406], dtype=np.float32).reshape(1, 1, 3)
         std = np.array([0.229, 0.224, 0.225], dtype=np.float32).reshape(1, 1, 3)
@@ -124,6 +131,9 @@ class DeepSiameseChangeDetector:
             logits = self.model(t_a, t_b)
             probs = torch.sigmoid(logits).squeeze().cpu().numpy()
 
+        if probs.shape[:2] != (h + pad_h, w + pad_w):
+            probs = cv2.resize(probs, (w + pad_w, h + pad_h), interpolation=cv2.INTER_LINEAR)
+        probs = probs[:h, :w]
         return np.clip(probs, 0.0, 1.0)
 
     def _infer_calibrated_attention(self, pre_f: np.ndarray, post_f: np.ndarray) -> np.ndarray:

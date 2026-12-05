@@ -4,26 +4,26 @@
     "candidate_id": "cand_sq_levir_001",
     "image_pair_id": "pair_sentinel2_kanpur_bhauti",
     "timestamp": "2023-12-24T05:12:29.024000Z",
-    "predicted_change": "vegetation_clearing",
-    "confidence": 0.4819,
-    "uncertainty": 0.9991,
+    "predicted_change": "urban_building_construction",
+    "confidence": 0.2971,
+    "uncertainty": 0.8778,
     "region": {
       "crs": "local_meter_grid",
       "local_grid": {
-        "x_meters": 520.0,
-        "y_meters": 3840.0,
+        "x_meters": 4955.0,
+        "y_meters": 4965.0,
         "z_meters": 60.0
       },
       "coordinates": {
-        "center_lat": 26.481659,
-        "center_lon": 80.203214,
+        "center_lat": 26.491813,
+        "center_lon": 80.247681,
         "altitude_m": 180.0
       },
       "bbox_pixels": [
-        50,
-        380,
-        54,
-        388
+        491,
+        488,
+        500,
+        505
       ]
     }
   },
@@ -33,25 +33,25 @@
     "image_pair_id": "pair_sentinel2_kanpur_bhauti",
     "timestamp": "2023-12-24T05:12:29.024000Z",
     "predicted_change": "vegetation_clearing",
-    "confidence": 0.5137,
-    "uncertainty": 0.9995,
+    "confidence": 0.297,
+    "uncertainty": 0.8776,
     "region": {
       "crs": "local_meter_grid",
       "local_grid": {
-        "x_meters": 1745.0,
-        "y_meters": 1760.0,
+        "x_meters": 4455.0,
+        "y_meters": 4815.0,
         "z_meters": 60.0
       },
       "coordinates": {
-        "center_lat": 26.462885,
-        "center_lon": 80.215496,
+        "center_lat": 26.490459,
+        "center_lon": 80.242668,
         "altitude_m": 180.0
       },
       "bbox_pixels": [
-        171,
-        173,
-        178,
-        179
+        443,
+        476,
+        448,
+        487
       ]
     }
   },
@@ -60,26 +60,26 @@
     "candidate_id": "cand_sq_levir_003",
     "image_pair_id": "pair_sentinel2_kanpur_bhauti",
     "timestamp": "2023-12-24T05:12:29.024000Z",
-    "predicted_change": "urban_building_construction",
-    "confidence": 0.4716,
-    "uncertainty": 0.9977,
+    "predicted_change": "vegetation_clearing",
+    "confidence": 0.3038,
+    "uncertainty": 0.8858,
     "region": {
       "crs": "local_meter_grid",
       "local_grid": {
-        "x_meters": 1590.0,
-        "y_meters": 1610.0,
+        "x_meters": 4365.0,
+        "y_meters": 4725.0,
         "z_meters": 60.0
       },
       "coordinates": {
-        "center_lat": 26.461531,
-        "center_lon": 80.213942,
+        "center_lat": 26.489646,
+        "center_lon": 80.241766,
         "altitude_m": 180.0
       },
       "bbox_pixels": [
-        154,
-        156,
-        164,
-        166
+        433,
+        466,
+        440,
+        479
       ]
     }
   },
@@ -89,25 +89,25 @@
     "image_pair_id": "pair_sentinel2_kanpur_bhauti",
     "timestamp": "2023-12-24T05:12:29.024000Z",
     "predicted_change": "urban_building_construction",
-    "confidence": 0.508,
-    "uncertainty": 0.9998,
+    "confidence": 0.2974,
+    "uncertainty": 0.8781,
     "region": {
       "crs": "local_meter_grid",
       "local_grid": {
-        "x_meters": 4775.0,
-        "y_meters": 100.0,
+        "x_meters": 4985.0,
+        "y_meters": 4675.0,
         "z_meters": 60.0
       },
       "coordinates": {
-        "center_lat": 26.447903,
-        "center_lon": 80.245876,
+        "center_lat": 26.489195,
+        "center_lon": 80.247982,
         "altitude_m": 180.0
       },
       "bbox_pixels": [
-        468,
-        0,
-        487,
-        20
+        493,
+        456,
+        504,
+        479
       ]
     }
   },
@@ -116,26 +116,2042 @@
     "candidate_id": "cand_sq_levir_005",
     "image_pair_id": "pair_sentinel2_kanpur_bhauti",
     "timestamp": "2023-12-24T05:12:29.024000Z",
-    "predicted_change": "urban_building_construction",
-    "confidence": 0.4858,
-    "uncertainty": 0.9994,
+    "predicted_change": "vegetation_clearing",
+    "confidence": 0.2967,
+    "uncertainty": 0.8772,
     "region": {
       "crs": "local_meter_grid",
       "local_grid": {
-        "x_meters": 3110.0,
-        "y_meters": 2560.0,
+        "x_meters": 4525.0,
+        "y_meters": 4545.0,
         "z_meters": 60.0
       },
       "coordinates": {
-        "center_lat": 26.470106,
-        "center_lon": 80.229182,
+        "center_lat": 26.488022,
+        "center_lon": 80.24337,
         "altitude_m": 180.0
       },
       "bbox_pixels": [
+        449,
+        450,
+        456,
+        459
+      ]
+    }
+  },
+  {
+    "schema_version": "v1.0.0",
+    "candidate_id": "cand_sq_levir_006",
+    "image_pair_id": "pair_sentinel2_kanpur_bhauti",
+    "timestamp": "2023-12-24T05:12:29.024000Z",
+    "predicted_change": "urban_building_construction",
+    "confidence": 0.2962,
+    "uncertainty": 0.8766,
+    "region": {
+      "crs": "local_meter_grid",
+      "local_grid": {
+        "x_meters": 4845.0,
+        "y_meters": 4525.0,
+        "z_meters": 60.0
+      },
+      "coordinates": {
+        "center_lat": 26.487841,
+        "center_lon": 80.246578,
+        "altitude_m": 180.0
+      },
+      "bbox_pixels": [
+        479,
+        444,
+        490,
+        461
+      ]
+    }
+  },
+  {
+    "schema_version": "v1.0.0",
+    "candidate_id": "cand_sq_levir_007",
+    "image_pair_id": "pair_sentinel2_kanpur_bhauti",
+    "timestamp": "2023-12-24T05:12:29.024000Z",
+    "predicted_change": "urban_building_construction",
+    "confidence": 0.3053,
+    "uncertainty": 0.8877,
+    "region": {
+      "crs": "local_meter_grid",
+      "local_grid": {
+        "x_meters": 4165.0,
+        "y_meters": 4465.0,
+        "z_meters": 60.0
+      },
+      "coordinates": {
+        "center_lat": 26.4873,
+        "center_lon": 80.23976,
+        "altitude_m": 180.0
+      },
+      "bbox_pixels": [
+        409,
+        436,
+        424,
+        457
+      ]
+    }
+  },
+  {
+    "schema_version": "v1.0.0",
+    "candidate_id": "cand_sq_levir_008",
+    "image_pair_id": "pair_sentinel2_kanpur_bhauti",
+    "timestamp": "2023-12-24T05:12:29.024000Z",
+    "predicted_change": "urban_building_construction",
+    "confidence": 0.3043,
+    "uncertainty": 0.8865,
+    "region": {
+      "crs": "local_meter_grid",
+      "local_grid": {
+        "x_meters": 3575.0,
+        "y_meters": 4395.0,
+        "z_meters": 60.0
+      },
+      "coordinates": {
+        "center_lat": 26.486668,
+        "center_lon": 80.233845,
+        "altitude_m": 180.0
+      },
+      "bbox_pixels": [
+        351,
+        434,
+        364,
+        445
+      ]
+    }
+  },
+  {
+    "schema_version": "v1.0.0",
+    "candidate_id": "cand_sq_levir_009",
+    "image_pair_id": "pair_sentinel2_kanpur_bhauti",
+    "timestamp": "2023-12-24T05:12:29.024000Z",
+    "predicted_change": "urban_building_construction",
+    "confidence": 0.3043,
+    "uncertainty": 0.8865,
+    "region": {
+      "crs": "local_meter_grid",
+      "local_grid": {
+        "x_meters": 3435.0,
+        "y_meters": 4245.0,
+        "z_meters": 60.0
+      },
+      "coordinates": {
+        "center_lat": 26.485314,
+        "center_lon": 80.232441,
+        "altitude_m": 180.0
+      },
+      "bbox_pixels": [
+        341,
+        420,
+        346,
+        429
+      ]
+    }
+  },
+  {
+    "schema_version": "v1.0.0",
+    "candidate_id": "cand_sq_levir_010",
+    "image_pair_id": "pair_sentinel2_kanpur_bhauti",
+    "timestamp": "2023-12-24T05:12:29.024000Z",
+    "predicted_change": "urban_building_construction",
+    "confidence": 0.2941,
+    "uncertainty": 0.8739,
+    "region": {
+      "crs": "local_meter_grid",
+      "local_grid": {
+        "x_meters": 3325.0,
+        "y_meters": 4265.0,
+        "z_meters": 60.0
+      },
+      "coordinates": {
+        "center_lat": 26.485495,
+        "center_lon": 80.231338,
+        "altitude_m": 180.0
+      },
+      "bbox_pixels": [
+        327,
+        420,
+        338,
+        433
+      ]
+    }
+  },
+  {
+    "schema_version": "v1.0.0",
+    "candidate_id": "cand_sq_levir_011",
+    "image_pair_id": "pair_sentinel2_kanpur_bhauti",
+    "timestamp": "2023-12-24T05:12:29.024000Z",
+    "predicted_change": "urban_building_construction",
+    "confidence": 0.2968,
+    "uncertainty": 0.8774,
+    "region": {
+      "crs": "local_meter_grid",
+      "local_grid": {
+        "x_meters": 4045.0,
+        "y_meters": 4285.0,
+        "z_meters": 60.0
+      },
+      "coordinates": {
+        "center_lat": 26.485675,
+        "center_lon": 80.238557,
+        "altitude_m": 180.0
+      },
+      "bbox_pixels": [
+        397,
+        414,
+        412,
+        443
+      ]
+    }
+  },
+  {
+    "schema_version": "v1.0.0",
+    "candidate_id": "cand_sq_levir_012",
+    "image_pair_id": "pair_sentinel2_kanpur_bhauti",
+    "timestamp": "2023-12-24T05:12:29.024000Z",
+    "predicted_change": "urban_building_construction",
+    "confidence": 0.295,
+    "uncertainty": 0.8751,
+    "region": {
+      "crs": "local_meter_grid",
+      "local_grid": {
+        "x_meters": 3715.0,
+        "y_meters": 4245.0,
+        "z_meters": 60.0
+      },
+      "coordinates": {
+        "center_lat": 26.485314,
+        "center_lon": 80.235248,
+        "altitude_m": 180.0
+      },
+      "bbox_pixels": [
+        365,
+        410,
+        378,
+        439
+      ]
+    }
+  },
+  {
+    "schema_version": "v1.0.0",
+    "candidate_id": "cand_sq_levir_013",
+    "image_pair_id": "pair_sentinel2_kanpur_bhauti",
+    "timestamp": "2023-12-24T05:12:29.024000Z",
+    "predicted_change": "urban_building_construction",
+    "confidence": 0.3038,
+    "uncertainty": 0.8859,
+    "region": {
+      "crs": "local_meter_grid",
+      "local_grid": {
+        "x_meters": 3245.0,
+        "y_meters": 4055.0,
+        "z_meters": 60.0
+      },
+      "coordinates": {
+        "center_lat": 26.483599,
+        "center_lon": 80.230536,
+        "altitude_m": 180.0
+      },
+      "bbox_pixels": [
+        319,
+        398,
+        330,
+        413
+      ]
+    }
+  },
+  {
+    "schema_version": "v1.0.0",
+    "candidate_id": "cand_sq_levir_014",
+    "image_pair_id": "pair_sentinel2_kanpur_bhauti",
+    "timestamp": "2023-12-24T05:12:29.024000Z",
+    "predicted_change": "urban_building_construction",
+    "confidence": 0.3032,
+    "uncertainty": 0.8852,
+    "region": {
+      "crs": "local_meter_grid",
+      "local_grid": {
+        "x_meters": 3385.0,
+        "y_meters": 3925.0,
+        "z_meters": 60.0
+      },
+      "coordinates": {
+        "center_lat": 26.482426,
+        "center_lon": 80.23194,
+        "altitude_m": 180.0
+      },
+      "bbox_pixels": [
+        333,
+        386,
+        344,
+        399
+      ]
+    }
+  },
+  {
+    "schema_version": "v1.0.0",
+    "candidate_id": "cand_sq_levir_015",
+    "image_pair_id": "pair_sentinel2_kanpur_bhauti",
+    "timestamp": "2023-12-24T05:12:29.024000Z",
+    "predicted_change": "urban_building_construction",
+    "confidence": 0.2988,
+    "uncertainty": 0.8798,
+    "region": {
+      "crs": "local_meter_grid",
+      "local_grid": {
+        "x_meters": 3155.0,
+        "y_meters": 3905.0,
+        "z_meters": 60.0
+      },
+      "coordinates": {
+        "center_lat": 26.482245,
+        "center_lon": 80.229634,
+        "altitude_m": 180.0
+      },
+      "bbox_pixels": [
+        311,
+        386,
+        320,
+        395
+      ]
+    }
+  },
+  {
+    "schema_version": "v1.0.0",
+    "candidate_id": "cand_sq_levir_016",
+    "image_pair_id": "pair_sentinel2_kanpur_bhauti",
+    "timestamp": "2023-12-24T05:12:29.024000Z",
+    "predicted_change": "urban_building_construction",
+    "confidence": 0.2946,
+    "uncertainty": 0.8746,
+    "region": {
+      "crs": "local_meter_grid",
+      "local_grid": {
+        "x_meters": 3885.0,
+        "y_meters": 3825.0,
+        "z_meters": 60.0
+      },
+      "coordinates": {
+        "center_lat": 26.481523,
+        "center_lon": 80.236953,
+        "altitude_m": 180.0
+      },
+      "bbox_pixels": [
+        385,
+        378,
+        392,
+        387
+      ]
+    }
+  },
+  {
+    "schema_version": "v1.0.0",
+    "candidate_id": "cand_sq_levir_017",
+    "image_pair_id": "pair_sentinel2_kanpur_bhauti",
+    "timestamp": "2023-12-24T05:12:29.024000Z",
+    "predicted_change": "urban_building_construction",
+    "confidence": 0.2939,
+    "uncertainty": 0.8736,
+    "region": {
+      "crs": "local_meter_grid",
+      "local_grid": {
+        "x_meters": 3585.0,
+        "y_meters": 3875.0,
+        "z_meters": 60.0
+      },
+      "coordinates": {
+        "center_lat": 26.481975,
+        "center_lon": 80.233945,
+        "altitude_m": 180.0
+      },
+      "bbox_pixels": [
+        351,
+        378,
+        366,
+        397
+      ]
+    }
+  },
+  {
+    "schema_version": "v1.0.0",
+    "candidate_id": "cand_sq_levir_018",
+    "image_pair_id": "pair_sentinel2_kanpur_bhauti",
+    "timestamp": "2023-12-24T05:12:29.024000Z",
+    "predicted_change": "vegetation_clearing",
+    "confidence": 0.2981,
+    "uncertainty": 0.8789,
+    "region": {
+      "crs": "local_meter_grid",
+      "local_grid": {
+        "x_meters": 2565.0,
+        "y_meters": 3805.0,
+        "z_meters": 60.0
+      },
+      "coordinates": {
+        "center_lat": 26.481343,
+        "center_lon": 80.223718,
+        "altitude_m": 180.0
+      },
+      "bbox_pixels": [
+        253,
+        376,
+        260,
+        385
+      ]
+    }
+  },
+  {
+    "schema_version": "v1.0.0",
+    "candidate_id": "cand_sq_levir_019",
+    "image_pair_id": "pair_sentinel2_kanpur_bhauti",
+    "timestamp": "2023-12-24T05:12:29.024000Z",
+    "predicted_change": "urban_building_construction",
+    "confidence": 0.2966,
+    "uncertainty": 0.8771,
+    "region": {
+      "crs": "local_meter_grid",
+      "local_grid": {
+        "x_meters": 3695.0,
+        "y_meters": 3715.0,
+        "z_meters": 60.0
+      },
+      "coordinates": {
+        "center_lat": 26.48053,
+        "center_lon": 80.235048,
+        "altitude_m": 180.0
+      },
+      "bbox_pixels": [
+        361,
+        364,
+        378,
+        379
+      ]
+    }
+  },
+  {
+    "schema_version": "v1.0.0",
+    "candidate_id": "cand_sq_levir_020",
+    "image_pair_id": "pair_sentinel2_kanpur_bhauti",
+    "timestamp": "2023-12-24T05:12:29.024000Z",
+    "predicted_change": "urban_building_construction",
+    "confidence": 0.2984,
+    "uncertainty": 0.8793,
+    "region": {
+      "crs": "local_meter_grid",
+      "local_grid": {
+        "x_meters": 3855.0,
+        "y_meters": 3695.0,
+        "z_meters": 60.0
+      },
+      "coordinates": {
+        "center_lat": 26.48035,
+        "center_lon": 80.236652,
+        "altitude_m": 180.0
+      },
+      "bbox_pixels": [
+        381,
+        362,
+        390,
+        377
+      ]
+    }
+  },
+  {
+    "schema_version": "v1.0.0",
+    "candidate_id": "cand_sq_levir_021",
+    "image_pair_id": "pair_sentinel2_kanpur_bhauti",
+    "timestamp": "2023-12-24T05:12:29.024000Z",
+    "predicted_change": "urban_building_construction",
+    "confidence": 0.2931,
+    "uncertainty": 0.8727,
+    "region": {
+      "crs": "local_meter_grid",
+      "local_grid": {
+        "x_meters": 4135.0,
+        "y_meters": 3815.0,
+        "z_meters": 60.0
+      },
+      "coordinates": {
+        "center_lat": 26.481433,
+        "center_lon": 80.23946,
+        "altitude_m": 180.0
+      },
+      "bbox_pixels": [
+        385,
+        360,
+        442,
+        403
+      ]
+    }
+  },
+  {
+    "schema_version": "v1.0.0",
+    "candidate_id": "cand_sq_levir_022",
+    "image_pair_id": "pair_sentinel2_kanpur_bhauti",
+    "timestamp": "2023-12-24T05:12:29.024000Z",
+    "predicted_change": "urban_building_construction",
+    "confidence": 0.3022,
+    "uncertainty": 0.884,
+    "region": {
+      "crs": "local_meter_grid",
+      "local_grid": {
+        "x_meters": 4045.0,
+        "y_meters": 3585.0,
+        "z_meters": 60.0
+      },
+      "coordinates": {
+        "center_lat": 26.479357,
+        "center_lon": 80.238557,
+        "altitude_m": 180.0
+      },
+      "bbox_pixels": [
+        401,
+        354,
+        408,
+        363
+      ]
+    }
+  },
+  {
+    "schema_version": "v1.0.0",
+    "candidate_id": "cand_sq_levir_023",
+    "image_pair_id": "pair_sentinel2_kanpur_bhauti",
+    "timestamp": "2023-12-24T05:12:29.024000Z",
+    "predicted_change": "urban_building_construction",
+    "confidence": 0.2974,
+    "uncertainty": 0.8781,
+    "region": {
+      "crs": "local_meter_grid",
+      "local_grid": {
+        "x_meters": 2265.0,
+        "y_meters": 3405.0,
+        "z_meters": 60.0
+      },
+      "coordinates": {
+        "center_lat": 26.477732,
+        "center_lon": 80.22071,
+        "altitude_m": 180.0
+      },
+      "bbox_pixels": [
+        221,
+        334,
+        232,
+        347
+      ]
+    }
+  },
+  {
+    "schema_version": "v1.0.0",
+    "candidate_id": "cand_sq_levir_024",
+    "image_pair_id": "pair_sentinel2_kanpur_bhauti",
+    "timestamp": "2023-12-24T05:12:29.024000Z",
+    "predicted_change": "vegetation_clearing",
+    "confidence": 0.2989,
+    "uncertainty": 0.8799,
+    "region": {
+      "crs": "local_meter_grid",
+      "local_grid": {
+        "x_meters": 3735.0,
+        "y_meters": 3245.0,
+        "z_meters": 60.0
+      },
+      "coordinates": {
+        "center_lat": 26.476288,
+        "center_lon": 80.235449,
+        "altitude_m": 180.0
+      },
+      "bbox_pixels": [
+        369,
+        320,
+        378,
+        329
+      ]
+    }
+  },
+  {
+    "schema_version": "v1.0.0",
+    "candidate_id": "cand_sq_levir_025",
+    "image_pair_id": "pair_sentinel2_kanpur_bhauti",
+    "timestamp": "2023-12-24T05:12:29.024000Z",
+    "predicted_change": "urban_building_construction",
+    "confidence": 0.2992,
+    "uncertainty": 0.8803,
+    "region": {
+      "crs": "local_meter_grid",
+      "local_grid": {
+        "x_meters": 3895.0,
+        "y_meters": 3245.0,
+        "z_meters": 60.0
+      },
+      "coordinates": {
+        "center_lat": 26.476288,
+        "center_lon": 80.237053,
+        "altitude_m": 180.0
+      },
+      "bbox_pixels": [
+        383,
+        318,
+        396,
+        331
+      ]
+    }
+  },
+  {
+    "schema_version": "v1.0.0",
+    "candidate_id": "cand_sq_levir_026",
+    "image_pair_id": "pair_sentinel2_kanpur_bhauti",
+    "timestamp": "2023-12-24T05:12:29.024000Z",
+    "predicted_change": "urban_building_construction",
+    "confidence": 0.2977,
+    "uncertainty": 0.8785,
+    "region": {
+      "crs": "local_meter_grid",
+      "local_grid": {
+        "x_meters": 2985.0,
+        "y_meters": 3205.0,
+        "z_meters": 60.0
+      },
+      "coordinates": {
+        "center_lat": 26.475927,
+        "center_lon": 80.227929,
+        "altitude_m": 180.0
+      },
+      "bbox_pixels": [
+        295,
+        316,
+        302,
+        325
+      ]
+    }
+  },
+  {
+    "schema_version": "v1.0.0",
+    "candidate_id": "cand_sq_levir_027",
+    "image_pair_id": "pair_sentinel2_kanpur_bhauti",
+    "timestamp": "2023-12-24T05:12:29.024000Z",
+    "predicted_change": "urban_building_construction",
+    "confidence": 0.3059,
+    "uncertainty": 0.8884,
+    "region": {
+      "crs": "local_meter_grid",
+      "local_grid": {
+        "x_meters": 4865.0,
+        "y_meters": 3135.0,
+        "z_meters": 60.0
+      },
+      "coordinates": {
+        "center_lat": 26.475296,
+        "center_lon": 80.246779,
+        "altitude_m": 180.0
+      },
+      "bbox_pixels": [
+        483,
+        308,
+        490,
+        319
+      ]
+    }
+  },
+  {
+    "schema_version": "v1.0.0",
+    "candidate_id": "cand_sq_levir_028",
+    "image_pair_id": "pair_sentinel2_kanpur_bhauti",
+    "timestamp": "2023-12-24T05:12:29.024000Z",
+    "predicted_change": "urban_building_construction",
+    "confidence": 0.2945,
+    "uncertainty": 0.8744,
+    "region": {
+      "crs": "local_meter_grid",
+      "local_grid": {
+        "x_meters": 3105.0,
+        "y_meters": 3115.0,
+        "z_meters": 60.0
+      },
+      "coordinates": {
+        "center_lat": 26.475115,
+        "center_lon": 80.229132,
+        "altitude_m": 180.0
+      },
+      "bbox_pixels": [
+        299,
+        304,
+        322,
+        319
+      ]
+    }
+  },
+  {
+    "schema_version": "v1.0.0",
+    "candidate_id": "cand_sq_levir_029",
+    "image_pair_id": "pair_sentinel2_kanpur_bhauti",
+    "timestamp": "2023-12-24T05:12:29.024000Z",
+    "predicted_change": "urban_building_construction",
+    "confidence": 0.2975,
+    "uncertainty": 0.8782,
+    "region": {
+      "crs": "local_meter_grid",
+      "local_grid": {
+        "x_meters": 2865.0,
+        "y_meters": 3235.0,
+        "z_meters": 60.0
+      },
+      "coordinates": {
+        "center_lat": 26.476198,
+        "center_lon": 80.226726,
+        "altitude_m": 180.0
+      },
+      "bbox_pixels": [
+        275,
+        304,
+        298,
+        343
+      ]
+    }
+  },
+  {
+    "schema_version": "v1.0.0",
+    "candidate_id": "cand_sq_levir_030",
+    "image_pair_id": "pair_sentinel2_kanpur_bhauti",
+    "timestamp": "2023-12-24T05:12:29.024000Z",
+    "predicted_change": "urban_building_construction",
+    "confidence": 0.2953,
+    "uncertainty": 0.8755,
+    "region": {
+      "crs": "local_meter_grid",
+      "local_grid": {
+        "x_meters": 2605.0,
+        "y_meters": 3095.0,
+        "z_meters": 60.0
+      },
+      "coordinates": {
+        "center_lat": 26.474935,
+        "center_lon": 80.224119,
+        "altitude_m": 180.0
+      },
+      "bbox_pixels": [
+        255,
+        302,
+        266,
+        317
+      ]
+    }
+  },
+  {
+    "schema_version": "v1.0.0",
+    "candidate_id": "cand_sq_levir_031",
+    "image_pair_id": "pair_sentinel2_kanpur_bhauti",
+    "timestamp": "2023-12-24T05:12:29.024000Z",
+    "predicted_change": "urban_building_construction",
+    "confidence": 0.2963,
+    "uncertainty": 0.8767,
+    "region": {
+      "crs": "local_meter_grid",
+      "local_grid": {
+        "x_meters": 2915.0,
+        "y_meters": 3065.0,
+        "z_meters": 60.0
+      },
+      "coordinates": {
+        "center_lat": 26.474664,
+        "center_lon": 80.227227,
+        "altitude_m": 180.0
+      },
+      "bbox_pixels": [
+        285,
+        298,
+        298,
+        315
+      ]
+    }
+  },
+  {
+    "schema_version": "v1.0.0",
+    "candidate_id": "cand_sq_levir_032",
+    "image_pair_id": "pair_sentinel2_kanpur_bhauti",
+    "timestamp": "2023-12-24T05:12:29.024000Z",
+    "predicted_change": "urban_building_construction",
+    "confidence": 0.2918,
+    "uncertainty": 0.871,
+    "region": {
+      "crs": "local_meter_grid",
+      "local_grid": {
+        "x_meters": 2085.0,
+        "y_meters": 3085.0,
+        "z_meters": 60.0
+      },
+      "coordinates": {
+        "center_lat": 26.474844,
+        "center_lon": 80.218905,
+        "altitude_m": 180.0
+      },
+      "bbox_pixels": [
+        203,
+        298,
+        214,
+        319
+      ]
+    }
+  },
+  {
+    "schema_version": "v1.0.0",
+    "candidate_id": "cand_sq_levir_033",
+    "image_pair_id": "pair_sentinel2_kanpur_bhauti",
+    "timestamp": "2023-12-24T05:12:29.024000Z",
+    "predicted_change": "urban_building_construction",
+    "confidence": 0.2959,
+    "uncertainty": 0.8763,
+    "region": {
+      "crs": "local_meter_grid",
+      "local_grid": {
+        "x_meters": 4815.0,
+        "y_meters": 2955.0,
+        "z_meters": 60.0
+      },
+      "coordinates": {
+        "center_lat": 26.473671,
+        "center_lon": 80.246278,
+        "altitude_m": 180.0
+      },
+      "bbox_pixels": [
+        475,
+        290,
+        488,
+        301
+      ]
+    }
+  },
+  {
+    "schema_version": "v1.0.0",
+    "candidate_id": "cand_sq_levir_034",
+    "image_pair_id": "pair_sentinel2_kanpur_bhauti",
+    "timestamp": "2023-12-24T05:12:29.024000Z",
+    "predicted_change": "urban_building_construction",
+    "confidence": 0.3038,
+    "uncertainty": 0.8859,
+    "region": {
+      "crs": "local_meter_grid",
+      "local_grid": {
+        "x_meters": 4685.0,
+        "y_meters": 2955.0,
+        "z_meters": 60.0
+      },
+      "coordinates": {
+        "center_lat": 26.473671,
+        "center_lon": 80.244974,
+        "altitude_m": 180.0
+      },
+      "bbox_pixels": [
+        463,
+        290,
+        474,
+        301
+      ]
+    }
+  },
+  {
+    "schema_version": "v1.0.0",
+    "candidate_id": "cand_sq_levir_035",
+    "image_pair_id": "pair_sentinel2_kanpur_bhauti",
+    "timestamp": "2023-12-24T05:12:29.024000Z",
+    "predicted_change": "urban_building_construction",
+    "confidence": 0.3029,
+    "uncertainty": 0.8848,
+    "region": {
+      "crs": "local_meter_grid",
+      "local_grid": {
+        "x_meters": 3855.0,
+        "y_meters": 2965.0,
+        "z_meters": 60.0
+      },
+      "coordinates": {
+        "center_lat": 26.473761,
+        "center_lon": 80.236652,
+        "altitude_m": 180.0
+      },
+      "bbox_pixels": [
+        379,
+        288,
+        392,
+        305
+      ]
+    }
+  },
+  {
+    "schema_version": "v1.0.0",
+    "candidate_id": "cand_sq_levir_036",
+    "image_pair_id": "pair_sentinel2_kanpur_bhauti",
+    "timestamp": "2023-12-24T05:12:29.024000Z",
+    "predicted_change": "urban_building_construction",
+    "confidence": 0.3003,
+    "uncertainty": 0.8816,
+    "region": {
+      "crs": "local_meter_grid",
+      "local_grid": {
+        "x_meters": 2685.0,
+        "y_meters": 2915.0,
+        "z_meters": 60.0
+      },
+      "coordinates": {
+        "center_lat": 26.47331,
+        "center_lon": 80.224921,
+        "altitude_m": 180.0
+      },
+      "bbox_pixels": [
+        257,
+        280,
+        280,
+        303
+      ]
+    }
+  },
+  {
+    "schema_version": "v1.0.0",
+    "candidate_id": "cand_sq_levir_037",
+    "image_pair_id": "pair_sentinel2_kanpur_bhauti",
+    "timestamp": "2023-12-24T05:12:29.024000Z",
+    "predicted_change": "urban_building_construction",
+    "confidence": 0.2974,
+    "uncertainty": 0.8781,
+    "region": {
+      "crs": "local_meter_grid",
+      "local_grid": {
+        "x_meters": 3835.0,
+        "y_meters": 2785.0,
+        "z_meters": 60.0
+      },
+      "coordinates": {
+        "center_lat": 26.472137,
+        "center_lon": 80.236452,
+        "altitude_m": 180.0
+      },
+      "bbox_pixels": [
+        377,
+        272,
+        390,
+        285
+      ]
+    }
+  },
+  {
+    "schema_version": "v1.0.0",
+    "candidate_id": "cand_sq_levir_038",
+    "image_pair_id": "pair_sentinel2_kanpur_bhauti",
+    "timestamp": "2023-12-24T05:12:29.024000Z",
+    "predicted_change": "urban_building_construction",
+    "confidence": 0.3049,
+    "uncertainty": 0.8872,
+    "region": {
+      "crs": "local_meter_grid",
+      "local_grid": {
+        "x_meters": 2605.0,
+        "y_meters": 2765.0,
+        "z_meters": 60.0
+      },
+      "coordinates": {
+        "center_lat": 26.471956,
+        "center_lon": 80.224119,
+        "altitude_m": 180.0
+      },
+      "bbox_pixels": [
+        253,
+        270,
+        268,
+        283
+      ]
+    }
+  },
+  {
+    "schema_version": "v1.0.0",
+    "candidate_id": "cand_sq_levir_039",
+    "image_pair_id": "pair_sentinel2_kanpur_bhauti",
+    "timestamp": "2023-12-24T05:12:29.024000Z",
+    "predicted_change": "urban_building_construction",
+    "confidence": 0.302,
+    "uncertainty": 0.8837,
+    "region": {
+      "crs": "local_meter_grid",
+      "local_grid": {
+        "x_meters": 3045.0,
+        "y_meters": 2835.0,
+        "z_meters": 60.0
+      },
+      "coordinates": {
+        "center_lat": 26.472588,
+        "center_lon": 80.228531,
+        "altitude_m": 180.0
+      },
+      "bbox_pixels": [
+        281,
+        268,
+        328,
+        299
+      ]
+    }
+  },
+  {
+    "schema_version": "v1.0.0",
+    "candidate_id": "cand_sq_levir_040",
+    "image_pair_id": "pair_sentinel2_kanpur_bhauti",
+    "timestamp": "2023-12-24T05:12:29.024000Z",
+    "predicted_change": "urban_building_construction",
+    "confidence": 0.2958,
+    "uncertainty": 0.8761,
+    "region": {
+      "crs": "local_meter_grid",
+      "local_grid": {
+        "x_meters": 3595.0,
+        "y_meters": 3105.0,
+        "z_meters": 60.0
+      },
+      "coordinates": {
+        "center_lat": 26.475025,
+        "center_lon": 80.234045,
+        "altitude_m": 180.0
+      },
+      "bbox_pixels": [
+        331,
+        258,
+        388,
+        363
+      ]
+    }
+  },
+  {
+    "schema_version": "v1.0.0",
+    "candidate_id": "cand_sq_levir_041",
+    "image_pair_id": "pair_sentinel2_kanpur_bhauti",
+    "timestamp": "2023-12-24T05:12:29.024000Z",
+    "predicted_change": "urban_building_construction",
+    "confidence": 0.2951,
+    "uncertainty": 0.8753,
+    "region": {
+      "crs": "local_meter_grid",
+      "local_grid": {
+        "x_meters": 3295.0,
+        "y_meters": 2675.0,
+        "z_meters": 60.0
+      },
+      "coordinates": {
+        "center_lat": 26.471144,
+        "center_lon": 80.231037,
+        "altitude_m": 180.0
+      },
+      "bbox_pixels": [
+        319,
+        256,
+        340,
+        279
+      ]
+    }
+  },
+  {
+    "schema_version": "v1.0.0",
+    "candidate_id": "cand_sq_levir_042",
+    "image_pair_id": "pair_sentinel2_kanpur_bhauti",
+    "timestamp": "2023-12-24T05:12:29.024000Z",
+    "predicted_change": "urban_building_construction",
+    "confidence": 0.2944,
+    "uncertainty": 0.8744,
+    "region": {
+      "crs": "local_meter_grid",
+      "local_grid": {
+        "x_meters": 2075.0,
+        "y_meters": 2645.0,
+        "z_meters": 60.0
+      },
+      "coordinates": {
+        "center_lat": 26.470873,
+        "center_lon": 80.218805,
+        "altitude_m": 180.0
+      },
+      "bbox_pixels": [
+        199,
+        254,
+        216,
+        275
+      ]
+    }
+  },
+  {
+    "schema_version": "v1.0.0",
+    "candidate_id": "cand_sq_levir_043",
+    "image_pair_id": "pair_sentinel2_kanpur_bhauti",
+    "timestamp": "2023-12-24T05:12:29.024000Z",
+    "predicted_change": "urban_building_construction",
+    "confidence": 0.2994,
+    "uncertainty": 0.8806,
+    "region": {
+      "crs": "local_meter_grid",
+      "local_grid": {
+        "x_meters": 2715.0,
+        "y_meters": 2585.0,
+        "z_meters": 60.0
+      },
+      "coordinates": {
+        "center_lat": 26.470331,
+        "center_lon": 80.225222,
+        "altitude_m": 180.0
+      },
+      "bbox_pixels": [
+        263,
+        250,
+        280,
+        267
+      ]
+    }
+  },
+  {
+    "schema_version": "v1.0.0",
+    "candidate_id": "cand_sq_levir_044",
+    "image_pair_id": "pair_sentinel2_kanpur_bhauti",
+    "timestamp": "2023-12-24T05:12:29.024000Z",
+    "predicted_change": "urban_building_construction",
+    "confidence": 0.2989,
+    "uncertainty": 0.88,
+    "region": {
+      "crs": "local_meter_grid",
+      "local_grid": {
+        "x_meters": 3075.0,
+        "y_meters": 2575.0,
+        "z_meters": 60.0
+      },
+      "coordinates": {
+        "center_lat": 26.470241,
+        "center_lon": 80.228831,
+        "altitude_m": 180.0
+      },
+      "bbox_pixels": [
+        301,
+        248,
+        314,
+        267
+      ]
+    }
+  },
+  {
+    "schema_version": "v1.0.0",
+    "candidate_id": "cand_sq_levir_045",
+    "image_pair_id": "pair_sentinel2_kanpur_bhauti",
+    "timestamp": "2023-12-24T05:12:29.024000Z",
+    "predicted_change": "urban_building_construction",
+    "confidence": 0.2955,
+    "uncertainty": 0.8757,
+    "region": {
+      "crs": "local_meter_grid",
+      "local_grid": {
+        "x_meters": 3475.0,
+        "y_meters": 2545.0,
+        "z_meters": 60.0
+      },
+      "coordinates": {
+        "center_lat": 26.46997,
+        "center_lon": 80.232842,
+        "altitude_m": 180.0
+      },
+      "bbox_pixels": [
+        333,
+        242,
+        362,
+        267
+      ]
+    }
+  },
+  {
+    "schema_version": "v1.0.0",
+    "candidate_id": "cand_sq_levir_046",
+    "image_pair_id": "pair_sentinel2_kanpur_bhauti",
+    "timestamp": "2023-12-24T05:12:29.024000Z",
+    "predicted_change": "urban_building_construction",
+    "confidence": 0.3067,
+    "uncertainty": 0.8893,
+    "region": {
+      "crs": "local_meter_grid",
+      "local_grid": {
+        "x_meters": 3225.0,
+        "y_meters": 2445.0,
+        "z_meters": 60.0
+      },
+      "coordinates": {
+        "center_lat": 26.469068,
+        "center_lon": 80.230335,
+        "altitude_m": 180.0
+      },
+      "bbox_pixels": [
+        317,
+        240,
+        328,
+        249
+      ]
+    }
+  },
+  {
+    "schema_version": "v1.0.0",
+    "candidate_id": "cand_sq_levir_047",
+    "image_pair_id": "pair_sentinel2_kanpur_bhauti",
+    "timestamp": "2023-12-24T05:12:29.024000Z",
+    "predicted_change": "urban_building_construction",
+    "confidence": 0.2972,
+    "uncertainty": 0.8779,
+    "region": {
+      "crs": "local_meter_grid",
+      "local_grid": {
+        "x_meters": 2435.0,
+        "y_meters": 2595.0,
+        "z_meters": 60.0
+      },
+      "coordinates": {
+        "center_lat": 26.470422,
+        "center_lon": 80.222415,
+        "altitude_m": 180.0
+      },
+      "bbox_pixels": [
+        227,
+        238,
+        260,
+        281
+      ]
+    }
+  },
+  {
+    "schema_version": "v1.0.0",
+    "candidate_id": "cand_sq_levir_048",
+    "image_pair_id": "pair_sentinel2_kanpur_bhauti",
+    "timestamp": "2023-12-24T05:12:29.024000Z",
+    "predicted_change": "urban_building_construction",
+    "confidence": 0.2943,
+    "uncertainty": 0.8742,
+    "region": {
+      "crs": "local_meter_grid",
+      "local_grid": {
+        "x_meters": 2585.0,
+        "y_meters": 2385.0,
+        "z_meters": 60.0
+      },
+      "coordinates": {
+        "center_lat": 26.468526,
+        "center_lon": 80.223918,
+        "altitude_m": 180.0
+      },
+      "bbox_pixels": [
+        243,
+        230,
+        274,
+        247
+      ]
+    }
+  },
+  {
+    "schema_version": "v1.0.0",
+    "candidate_id": "cand_sq_levir_049",
+    "image_pair_id": "pair_sentinel2_kanpur_bhauti",
+    "timestamp": "2023-12-24T05:12:29.024000Z",
+    "predicted_change": "urban_building_construction",
+    "confidence": 0.3044,
+    "uncertainty": 0.8866,
+    "region": {
+      "crs": "local_meter_grid",
+      "local_grid": {
+        "x_meters": 2345.0,
+        "y_meters": 2325.0,
+        "z_meters": 60.0
+      },
+      "coordinates": {
+        "center_lat": 26.467985,
+        "center_lon": 80.221512,
+        "altitude_m": 180.0
+      },
+      "bbox_pixels": [
+        229,
+        228,
+        240,
+        237
+      ]
+    }
+  },
+  {
+    "schema_version": "v1.0.0",
+    "candidate_id": "cand_sq_levir_050",
+    "image_pair_id": "pair_sentinel2_kanpur_bhauti",
+    "timestamp": "2023-12-24T05:12:29.024000Z",
+    "predicted_change": "urban_building_construction",
+    "confidence": 0.2984,
+    "uncertainty": 0.8794,
+    "region": {
+      "crs": "local_meter_grid",
+      "local_grid": {
+        "x_meters": 3465.0,
+        "y_meters": 2275.0,
+        "z_meters": 60.0
+      },
+      "coordinates": {
+        "center_lat": 26.467533,
+        "center_lon": 80.232742,
+        "altitude_m": 180.0
+      },
+      "bbox_pixels": [
+        339,
+        220,
+        354,
+        235
+      ]
+    }
+  },
+  {
+    "schema_version": "v1.0.0",
+    "candidate_id": "cand_sq_levir_051",
+    "image_pair_id": "pair_sentinel2_kanpur_bhauti",
+    "timestamp": "2023-12-24T05:12:29.024000Z",
+    "predicted_change": "urban_building_construction",
+    "confidence": 0.3007,
+    "uncertainty": 0.8821,
+    "region": {
+      "crs": "local_meter_grid",
+      "local_grid": {
+        "x_meters": 3235.0,
+        "y_meters": 2225.0,
+        "z_meters": 60.0
+      },
+      "coordinates": {
+        "center_lat": 26.467082,
+        "center_lon": 80.230436,
+        "altitude_m": 180.0
+      },
+      "bbox_pixels": [
+        307,
+        206,
+        340,
+        239
+      ]
+    }
+  },
+  {
+    "schema_version": "v1.0.0",
+    "candidate_id": "cand_sq_levir_052",
+    "image_pair_id": "pair_sentinel2_kanpur_bhauti",
+    "timestamp": "2023-12-24T05:12:29.024000Z",
+    "predicted_change": "urban_building_construction",
+    "confidence": 0.3065,
+    "uncertainty": 0.8891,
+    "region": {
+      "crs": "local_meter_grid",
+      "local_grid": {
+        "x_meters": 3145.0,
+        "y_meters": 1985.0,
+        "z_meters": 60.0
+      },
+      "coordinates": {
+        "center_lat": 26.464916,
+        "center_lon": 80.229533,
+        "altitude_m": 180.0
+      },
+      "bbox_pixels": [
+        311,
+        194,
+        318,
+        203
+      ]
+    }
+  },
+  {
+    "schema_version": "v1.0.0",
+    "candidate_id": "cand_sq_levir_053",
+    "image_pair_id": "pair_sentinel2_kanpur_bhauti",
+    "timestamp": "2023-12-24T05:12:29.024000Z",
+    "predicted_change": "urban_building_construction",
+    "confidence": 0.2999,
+    "uncertainty": 0.8811,
+    "region": {
+      "crs": "local_meter_grid",
+      "local_grid": {
+        "x_meters": 2125.0,
+        "y_meters": 2165.0,
+        "z_meters": 60.0
+      },
+      "coordinates": {
+        "center_lat": 26.466541,
+        "center_lon": 80.219306,
+        "altitude_m": 180.0
+      },
+      "bbox_pixels": [
+        199,
+        194,
+        226,
+        239
+      ]
+    }
+  },
+  {
+    "schema_version": "v1.0.0",
+    "candidate_id": "cand_sq_levir_054",
+    "image_pair_id": "pair_sentinel2_kanpur_bhauti",
+    "timestamp": "2023-12-24T05:12:29.024000Z",
+    "predicted_change": "urban_building_construction",
+    "confidence": 0.2958,
+    "uncertainty": 0.8761,
+    "region": {
+      "crs": "local_meter_grid",
+      "local_grid": {
+        "x_meters": 3285.0,
+        "y_meters": 1865.0,
+        "z_meters": 60.0
+      },
+      "coordinates": {
+        "center_lat": 26.463833,
+        "center_lon": 80.230937,
+        "altitude_m": 180.0
+      },
+      "bbox_pixels": [
+        319,
+        174,
+        338,
+        199
+      ]
+    }
+  },
+  {
+    "schema_version": "v1.0.0",
+    "candidate_id": "cand_sq_levir_055",
+    "image_pair_id": "pair_sentinel2_kanpur_bhauti",
+    "timestamp": "2023-12-24T05:12:29.024000Z",
+    "predicted_change": "vegetation_clearing",
+    "confidence": 0.3043,
+    "uncertainty": 0.8865,
+    "region": {
+      "crs": "local_meter_grid",
+      "local_grid": {
+        "x_meters": 3435.0,
+        "y_meters": 1665.0,
+        "z_meters": 60.0
+      },
+      "coordinates": {
+        "center_lat": 26.462028,
+        "center_lon": 80.232441,
+        "altitude_m": 180.0
+      },
+      "bbox_pixels": [
+        339,
+        162,
+        348,
+        171
+      ]
+    }
+  },
+  {
+    "schema_version": "v1.0.0",
+    "candidate_id": "cand_sq_levir_056",
+    "image_pair_id": "pair_sentinel2_kanpur_bhauti",
+    "timestamp": "2023-12-24T05:12:29.024000Z",
+    "predicted_change": "urban_building_construction",
+    "confidence": 0.2976,
+    "uncertainty": 0.8784,
+    "region": {
+      "crs": "local_meter_grid",
+      "local_grid": {
+        "x_meters": 2425.0,
+        "y_meters": 1545.0,
+        "z_meters": 60.0
+      },
+      "coordinates": {
+        "center_lat": 26.460945,
+        "center_lon": 80.222314,
+        "altitude_m": 180.0
+      },
+      "bbox_pixels": [
+        237,
+        150,
+        248,
+        159
+      ]
+    }
+  },
+  {
+    "schema_version": "v1.0.0",
+    "candidate_id": "cand_sq_levir_057",
+    "image_pair_id": "pair_sentinel2_kanpur_bhauti",
+    "timestamp": "2023-12-24T05:12:29.024000Z",
+    "predicted_change": "urban_building_construction",
+    "confidence": 0.2965,
+    "uncertainty": 0.877,
+    "region": {
+      "crs": "local_meter_grid",
+      "local_grid": {
+        "x_meters": 3345.0,
+        "y_meters": 1485.0,
+        "z_meters": 60.0
+      },
+      "coordinates": {
+        "center_lat": 26.460403,
+        "center_lon": 80.231539,
+        "altitude_m": 180.0
+      },
+      "bbox_pixels": [
+        331,
+        142,
+        338,
+        155
+      ]
+    }
+  },
+  {
+    "schema_version": "v1.0.0",
+    "candidate_id": "cand_sq_levir_058",
+    "image_pair_id": "pair_sentinel2_kanpur_bhauti",
+    "timestamp": "2023-12-24T05:12:29.024000Z",
+    "predicted_change": "urban_building_construction",
+    "confidence": 0.2957,
+    "uncertainty": 0.876,
+    "region": {
+      "crs": "local_meter_grid",
+      "local_grid": {
+        "x_meters": 4425.0,
+        "y_meters": 1165.0,
+        "z_meters": 60.0
+      },
+      "coordinates": {
+        "center_lat": 26.457515,
+        "center_lon": 80.242367,
+        "altitude_m": 180.0
+      },
+      "bbox_pixels": [
+        437,
         110,
+        448,
+        123
+      ]
+    }
+  },
+  {
+    "schema_version": "v1.0.0",
+    "candidate_id": "cand_sq_levir_059",
+    "image_pair_id": "pair_sentinel2_kanpur_bhauti",
+    "timestamp": "2023-12-24T05:12:29.024000Z",
+    "predicted_change": "urban_building_construction",
+    "confidence": 0.2987,
+    "uncertainty": 0.8797,
+    "region": {
+      "crs": "local_meter_grid",
+      "local_grid": {
+        "x_meters": 4195.0,
+        "y_meters": 1115.0,
+        "z_meters": 60.0
+      },
+      "coordinates": {
+        "center_lat": 26.457064,
+        "center_lon": 80.240061,
+        "altitude_m": 180.0
+      },
+      "bbox_pixels": [
+        413,
+        100,
+        426,
+        123
+      ]
+    }
+  },
+  {
+    "schema_version": "v1.0.0",
+    "candidate_id": "cand_sq_levir_060",
+    "image_pair_id": "pair_sentinel2_kanpur_bhauti",
+    "timestamp": "2023-12-24T05:12:29.024000Z",
+    "predicted_change": "urban_building_construction",
+    "confidence": 0.3056,
+    "uncertainty": 0.8881,
+    "region": {
+      "crs": "local_meter_grid",
+      "local_grid": {
+        "x_meters": 2435.0,
+        "y_meters": 1105.0,
+        "z_meters": 60.0
+      },
+      "coordinates": {
+        "center_lat": 26.456973,
+        "center_lon": 80.222415,
+        "altitude_m": 180.0
+      },
+      "bbox_pixels": [
+        237,
+        100,
+        250,
+        121
+      ]
+    }
+  },
+  {
+    "schema_version": "v1.0.0",
+    "candidate_id": "cand_sq_levir_061",
+    "image_pair_id": "pair_sentinel2_kanpur_bhauti",
+    "timestamp": "2023-12-24T05:12:29.024000Z",
+    "predicted_change": "vegetation_clearing",
+    "confidence": 0.3084,
+    "uncertainty": 0.8913,
+    "region": {
+      "crs": "local_meter_grid",
+      "local_grid": {
+        "x_meters": 2545.0,
+        "y_meters": 975.0,
+        "z_meters": 60.0
+      },
+      "coordinates": {
+        "center_lat": 26.4558,
+        "center_lon": 80.223517,
+        "altitude_m": 180.0
+      },
+      "bbox_pixels": [
+        251,
+        94,
+        258,
+        101
+      ]
+    }
+  },
+  {
+    "schema_version": "v1.0.0",
+    "candidate_id": "cand_sq_levir_062",
+    "image_pair_id": "pair_sentinel2_kanpur_bhauti",
+    "timestamp": "2023-12-24T05:12:29.024000Z",
+    "predicted_change": "vegetation_clearing",
+    "confidence": 0.296,
+    "uncertainty": 0.8763,
+    "region": {
+      "crs": "local_meter_grid",
+      "local_grid": {
+        "x_meters": 4165.0,
+        "y_meters": 925.0,
+        "z_meters": 60.0
+      },
+      "coordinates": {
+        "center_lat": 26.455349,
+        "center_lon": 80.23976,
+        "altitude_m": 180.0
+      },
+      "bbox_pixels": [
+        413,
+        88,
+        420,
+        97
+      ]
+    }
+  },
+  {
+    "schema_version": "v1.0.0",
+    "candidate_id": "cand_sq_levir_063",
+    "image_pair_id": "pair_sentinel2_kanpur_bhauti",
+    "timestamp": "2023-12-24T05:12:29.024000Z",
+    "predicted_change": "vegetation_clearing",
+    "confidence": 0.2999,
+    "uncertainty": 0.8812,
+    "region": {
+      "crs": "local_meter_grid",
+      "local_grid": {
+        "x_meters": 4595.0,
+        "y_meters": 875.0,
+        "z_meters": 60.0
+      },
+      "coordinates": {
+        "center_lat": 26.454897,
+        "center_lon": 80.244072,
+        "altitude_m": 180.0
+      },
+      "bbox_pixels": [
+        455,
+        84,
+        464,
+        91
+      ]
+    }
+  },
+  {
+    "schema_version": "v1.0.0",
+    "candidate_id": "cand_sq_levir_064",
+    "image_pair_id": "pair_sentinel2_kanpur_bhauti",
+    "timestamp": "2023-12-24T05:12:29.024000Z",
+    "predicted_change": "urban_building_construction",
+    "confidence": 0.2956,
+    "uncertainty": 0.8759,
+    "region": {
+      "crs": "local_meter_grid",
+      "local_grid": {
+        "x_meters": 4045.0,
+        "y_meters": 825.0,
+        "z_meters": 60.0
+      },
+      "coordinates": {
+        "center_lat": 26.454446,
+        "center_lon": 80.238557,
+        "altitude_m": 180.0
+      },
+      "bbox_pixels": [
+        393,
+        76,
+        416,
+        89
+      ]
+    }
+  },
+  {
+    "schema_version": "v1.0.0",
+    "candidate_id": "cand_sq_levir_065",
+    "image_pair_id": "pair_sentinel2_kanpur_bhauti",
+    "timestamp": "2023-12-24T05:12:29.024000Z",
+    "predicted_change": "urban_building_construction",
+    "confidence": 0.2995,
+    "uncertainty": 0.8806,
+    "region": {
+      "crs": "local_meter_grid",
+      "local_grid": {
+        "x_meters": 3845.0,
+        "y_meters": 685.0,
+        "z_meters": 60.0
+      },
+      "coordinates": {
+        "center_lat": 26.453183,
+        "center_lon": 80.236552,
+        "altitude_m": 180.0
+      },
+      "bbox_pixels": [
+        375,
+        60,
+        394,
+        77
+      ]
+    }
+  },
+  {
+    "schema_version": "v1.0.0",
+    "candidate_id": "cand_sq_levir_066",
+    "image_pair_id": "pair_sentinel2_kanpur_bhauti",
+    "timestamp": "2023-12-24T05:12:29.024000Z",
+    "predicted_change": "urban_building_construction",
+    "confidence": 0.298,
+    "uncertainty": 0.8788,
+    "region": {
+      "crs": "local_meter_grid",
+      "local_grid": {
+        "x_meters": 4265.0,
+        "y_meters": 655.0,
+        "z_meters": 60.0
+      },
+      "coordinates": {
+        "center_lat": 26.452912,
+        "center_lon": 80.240763,
+        "altitude_m": 180.0
+      },
+      "bbox_pixels": [
+        409,
+        56,
+        444,
+        75
+      ]
+    }
+  },
+  {
+    "schema_version": "v1.0.0",
+    "candidate_id": "cand_sq_levir_067",
+    "image_pair_id": "pair_sentinel2_kanpur_bhauti",
+    "timestamp": "2023-12-24T05:12:29.024000Z",
+    "predicted_change": "urban_building_construction",
+    "confidence": 0.3004,
+    "uncertainty": 0.8818,
+    "region": {
+      "crs": "local_meter_grid",
+      "local_grid": {
+        "x_meters": 3875.0,
+        "y_meters": 555.0,
+        "z_meters": 60.0
+      },
+      "coordinates": {
+        "center_lat": 26.452009,
+        "center_lon": 80.236853,
+        "altitude_m": 180.0
+      },
+      "bbox_pixels": [
+        381,
+        50,
+        394,
+        61
+      ]
+    }
+  },
+  {
+    "schema_version": "v1.0.0",
+    "candidate_id": "cand_sq_levir_068",
+    "image_pair_id": "pair_sentinel2_kanpur_bhauti",
+    "timestamp": "2023-12-24T05:12:29.024000Z",
+    "predicted_change": "urban_building_construction",
+    "confidence": 0.3034,
+    "uncertainty": 0.8854,
+    "region": {
+      "crs": "local_meter_grid",
+      "local_grid": {
+        "x_meters": 2905.0,
+        "y_meters": 515.0,
+        "z_meters": 60.0
+      },
+      "coordinates": {
+        "center_lat": 26.451648,
+        "center_lon": 80.227127,
+        "altitude_m": 180.0
+      },
+      "bbox_pixels": [
+        285,
+        46,
+        296,
+        57
+      ]
+    }
+  },
+  {
+    "schema_version": "v1.0.0",
+    "candidate_id": "cand_sq_levir_069",
+    "image_pair_id": "pair_sentinel2_kanpur_bhauti",
+    "timestamp": "2023-12-24T05:12:29.024000Z",
+    "predicted_change": "urban_building_construction",
+    "confidence": 0.2968,
+    "uncertainty": 0.8773,
+    "region": {
+      "crs": "local_meter_grid",
+      "local_grid": {
+        "x_meters": 3555.0,
+        "y_meters": 515.0,
+        "z_meters": 60.0
+      },
+      "coordinates": {
+        "center_lat": 26.451648,
+        "center_lon": 80.233644,
+        "altitude_m": 180.0
+      },
+      "bbox_pixels": [
+        345,
+        44,
+        366,
+        59
+      ]
+    }
+  },
+  {
+    "schema_version": "v1.0.0",
+    "candidate_id": "cand_sq_levir_070",
+    "image_pair_id": "pair_sentinel2_kanpur_bhauti",
+    "timestamp": "2023-12-24T05:12:29.024000Z",
+    "predicted_change": "urban_building_construction",
+    "confidence": 0.2987,
+    "uncertainty": 0.8797,
+    "region": {
+      "crs": "local_meter_grid",
+      "local_grid": {
+        "x_meters": 3625.0,
+        "y_meters": 2385.0,
+        "z_meters": 60.0
+      },
+      "coordinates": {
+        "center_lat": 26.468526,
+        "center_lon": 80.234346,
+        "altitude_m": 180.0
+      },
+      "bbox_pixels": [
+        217,
+        34,
+        508,
+        443
+      ]
+    }
+  },
+  {
+    "schema_version": "v1.0.0",
+    "candidate_id": "cand_sq_levir_071",
+    "image_pair_id": "pair_sentinel2_kanpur_bhauti",
+    "timestamp": "2023-12-24T05:12:29.024000Z",
+    "predicted_change": "urban_building_construction",
+    "confidence": 0.3057,
+    "uncertainty": 0.8881,
+    "region": {
+      "crs": "local_meter_grid",
+      "local_grid": {
+        "x_meters": 2655.0,
+        "y_meters": 395.0,
+        "z_meters": 60.0
+      },
+      "coordinates": {
+        "center_lat": 26.450565,
+        "center_lon": 80.22462,
+        "altitude_m": 180.0
+      },
+      "bbox_pixels": [
+        259,
+        34,
+        272,
+        45
+      ]
+    }
+  },
+  {
+    "schema_version": "v1.0.0",
+    "candidate_id": "cand_sq_levir_072",
+    "image_pair_id": "pair_sentinel2_kanpur_bhauti",
+    "timestamp": "2023-12-24T05:12:29.024000Z",
+    "predicted_change": "vegetation_clearing",
+    "confidence": 0.3054,
+    "uncertainty": 0.8878,
+    "region": {
+      "crs": "local_meter_grid",
+      "local_grid": {
+        "x_meters": 4975.0,
+        "y_meters": 305.0,
+        "z_meters": 60.0
+      },
+      "coordinates": {
+        "center_lat": 26.449753,
+        "center_lon": 80.247882,
+        "altitude_m": 180.0
+      },
+      "bbox_pixels": [
+        495,
+        26,
+        500,
+        35
+      ]
+    }
+  },
+  {
+    "schema_version": "v1.0.0",
+    "candidate_id": "cand_sq_levir_073",
+    "image_pair_id": "pair_sentinel2_kanpur_bhauti",
+    "timestamp": "2023-12-24T05:12:29.024000Z",
+    "predicted_change": "vegetation_clearing",
+    "confidence": 0.303,
+    "uncertainty": 0.8849,
+    "region": {
+      "crs": "local_meter_grid",
+      "local_grid": {
+        "x_meters": 4705.0,
+        "y_meters": 205.0,
+        "z_meters": 60.0
+      },
+      "coordinates": {
+        "center_lat": 26.44885,
+        "center_lon": 80.245175,
+        "altitude_m": 180.0
+      },
+      "bbox_pixels": [
+        467,
+        16,
+        474,
+        25
+      ]
+    }
+  },
+  {
+    "schema_version": "v1.0.0",
+    "candidate_id": "cand_sq_levir_074",
+    "image_pair_id": "pair_sentinel2_kanpur_bhauti",
+    "timestamp": "2023-12-24T05:12:29.024000Z",
+    "predicted_change": "urban_building_construction",
+    "confidence": 0.3028,
+    "uncertainty": 0.8847,
+    "region": {
+      "crs": "local_meter_grid",
+      "local_grid": {
+        "x_meters": 4425.0,
+        "y_meters": 215.0,
+        "z_meters": 60.0
+      },
+      "coordinates": {
+        "center_lat": 26.448941,
+        "center_lon": 80.242367,
+        "altitude_m": 180.0
+      },
+      "bbox_pixels": [
+        435,
+        16,
+        450,
+        27
+      ]
+    }
+  },
+  {
+    "schema_version": "v1.0.0",
+    "candidate_id": "cand_sq_levir_075",
+    "image_pair_id": "pair_sentinel2_kanpur_bhauti",
+    "timestamp": "2023-12-24T05:12:29.024000Z",
+    "predicted_change": "urban_building_construction",
+    "confidence": 0.3206,
+    "uncertainty": 0.9051,
+    "region": {
+      "crs": "local_meter_grid",
+      "local_grid": {
+        "x_meters": 5025.0,
+        "y_meters": 135.0,
+        "z_meters": 60.0
+      },
+      "coordinates": {
+        "center_lat": 26.448218,
+        "center_lon": 80.248383,
+        "altitude_m": 180.0
+      },
+      "bbox_pixels": [
+        495,
+        4,
+        510,
+        23
+      ]
+    }
+  },
+  {
+    "schema_version": "v1.0.0",
+    "candidate_id": "cand_sq_levir_076",
+    "image_pair_id": "pair_sentinel2_kanpur_bhauti",
+    "timestamp": "2023-12-24T05:12:29.024000Z",
+    "predicted_change": "road_infrastructure",
+    "confidence": 0.334,
+    "uncertainty": 0.9189,
+    "region": {
+      "crs": "local_meter_grid",
+      "local_grid": {
+        "x_meters": 4630.0,
+        "y_meters": 35.0,
+        "z_meters": 60.0
+      },
+      "coordinates": {
+        "center_lat": 26.447316,
+        "center_lon": 80.244423,
+        "altitude_m": 180.0
+      },
+      "bbox_pixels": [
+        456,
+        2,
+        470,
+        5
+      ]
+    }
+  },
+  {
+    "schema_version": "v1.0.0",
+    "candidate_id": "cand_sq_levir_077",
+    "image_pair_id": "pair_sentinel2_kanpur_bhauti",
+    "timestamp": "2023-12-24T05:12:29.024000Z",
+    "predicted_change": "road_infrastructure",
+    "confidence": 0.3669,
+    "uncertainty": 0.9482,
+    "region": {
+      "crs": "local_meter_grid",
+      "local_grid": {
+        "x_meters": 4160.0,
+        "y_meters": 45.0,
+        "z_meters": 60.0
+      },
+      "coordinates": {
+        "center_lat": 26.447406,
+        "center_lon": 80.23971,
+        "altitude_m": 180.0
+      },
+      "bbox_pixels": [
+        387,
         0,
-        512,
-        512
+        445,
+        9
       ]
     }
   }

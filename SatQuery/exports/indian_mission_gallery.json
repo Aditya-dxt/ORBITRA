@@ -30,138 +30,138 @@
         0.24
       ],
       "candidate_metrics": {
-        "total_candidates": 5,
-        "mean_confidence": 0.4922,
-        "min_confidence": 0.4716,
-        "max_confidence": 0.5137,
-        "mean_uncertainty": 0.9991,
-        "min_uncertainty": 0.9977,
-        "max_uncertainty": 0.9998,
-        "total_change_footprint_m2": 20637800.0,
-        "total_change_footprint_ha": 2063.78,
-        "max_transit_distance_m": 4776.0
+        "total_candidates": 77,
+        "mean_confidence": 0.3009,
+        "min_confidence": 0.2918,
+        "max_confidence": 0.3669,
+        "mean_uncertainty": 0.8821,
+        "min_uncertainty": 0.871,
+        "max_uncertainty": 0.9482,
+        "total_change_footprint_m2": 14779900.0,
+        "total_change_footprint_ha": 1477.99,
+        "max_transit_distance_m": 7014.5
       },
       "ares_simulated_dispatch": {
-        "policy_id": "B3",
-        "policy_name": "Joint Policy",
+        "policy_id": "B2",
+        "policy_name": "Adaptive Computation",
         "provenance": "SIMULATED",
         "initial_battery_joules": 180000.0,
         "initial_battery_wh": 50.0,
-        "final_battery_joules": 179750.0,
-        "final_battery_wh": 49.93,
-        "total_energy_spent_actions_joules": 250.0,
-        "total_energy_spent_actions_wh": 0.07,
-        "return_flight_energy_joules": 0.0,
-        "return_flight_energy_wh": 0.0,
+        "final_battery_joules": 9259.7,
+        "final_battery_wh": 2.57,
+        "total_energy_spent_actions_joules": 130466.9,
+        "total_energy_spent_actions_wh": 36.24,
+        "return_flight_energy_joules": 40273.4,
+        "return_flight_energy_wh": 11.19,
         "safe_return_completed": true,
-        "candidates_total": 5,
-        "candidates_inspected": 5,
-        "candidates_deferred": 0,
+        "candidates_total": 77,
+        "candidates_inspected": 25,
+        "candidates_deferred": 52,
         "candidates_skipped": 0,
-        "ledger_records_count": 6,
-        "summary_message": "[SIMULATED] Sortie under B3 (Joint Policy) completed: 5 inspected, 0 skipped, 0 deferred. Safe return: True."
+        "ledger_records_count": 27,
+        "summary_message": "[SIMULATED] Sortie under B2 (Adaptive Computation) completed: 25 inspected, 0 skipped, 52 deferred. Safe return: True."
       },
       "inspection_chips": [],
       "top_candidates": [
         {
-          "candidate_id": "cand_sq_levir_005",
-          "confidence": 0.4858,
-          "uncertainty": 0.9994,
-          "shannon_entropy_reference": 0.9994,
+          "candidate_id": "cand_sq_levir_070",
+          "confidence": 0.2987,
+          "uncertainty": 0.8797,
+          "shannon_entropy_reference": 0.8797,
           "local_grid": {
-            "x_meters": 3110.0,
-            "y_meters": 2560.0,
+            "x_meters": 3625.0,
+            "y_meters": 2385.0,
             "z_meters": 60.0,
-            "transit_distance_m": 4028.1
+            "transit_distance_m": 4339.2
           },
           "coordinates": {
-            "lat": 26.470106,
-            "lon": 80.229182
+            "lat": 26.468526,
+            "lon": 80.234346
           },
           "bbox_pixels": [
-            110,
-            0,
-            512,
-            512
+            217,
+            34,
+            508,
+            443
           ],
-          "pixel_area": 205824,
-          "area_m2": 20582400.0,
-          "area_hectares": 2058.24
+          "pixel_area": 119019,
+          "area_m2": 11901900.0,
+          "area_hectares": 1190.19
         },
         {
-          "candidate_id": "cand_sq_levir_004",
-          "confidence": 0.508,
-          "uncertainty": 0.9998,
-          "shannon_entropy_reference": 0.9998,
+          "candidate_id": "cand_sq_levir_040",
+          "confidence": 0.2958,
+          "uncertainty": 0.8761,
+          "shannon_entropy_reference": 0.8761,
           "local_grid": {
-            "x_meters": 4775.0,
-            "y_meters": 100.0,
+            "x_meters": 3595.0,
+            "y_meters": 3105.0,
             "z_meters": 60.0,
-            "transit_distance_m": 4776.0
+            "transit_distance_m": 4750.3
           },
           "coordinates": {
-            "lat": 26.447903,
-            "lon": 80.245876
+            "lat": 26.475025,
+            "lon": 80.234045
           },
           "bbox_pixels": [
-            468,
-            0,
-            487,
-            20
+            331,
+            258,
+            388,
+            363
           ],
-          "pixel_area": 380,
-          "area_m2": 38000.0,
-          "area_hectares": 3.8
+          "pixel_area": 5985,
+          "area_m2": 598500.0,
+          "area_hectares": 59.85
         },
         {
-          "candidate_id": "cand_sq_levir_003",
-          "confidence": 0.4716,
-          "uncertainty": 0.9977,
-          "shannon_entropy_reference": 0.9977,
+          "candidate_id": "cand_sq_levir_021",
+          "confidence": 0.2931,
+          "uncertainty": 0.8727,
+          "shannon_entropy_reference": 0.8727,
           "local_grid": {
-            "x_meters": 1590.0,
-            "y_meters": 1610.0,
+            "x_meters": 4135.0,
+            "y_meters": 3815.0,
             "z_meters": 60.0,
-            "transit_distance_m": 2262.8
+            "transit_distance_m": 5626.1
           },
           "coordinates": {
-            "lat": 26.461531,
-            "lon": 80.213942
+            "lat": 26.481433,
+            "lon": 80.23946
           },
           "bbox_pixels": [
-            154,
-            156,
-            164,
-            166
+            385,
+            360,
+            442,
+            403
           ],
-          "pixel_area": 100,
-          "area_m2": 10000.0,
-          "area_hectares": 1.0
+          "pixel_area": 2451,
+          "area_m2": 245100.0,
+          "area_hectares": 24.51
         },
         {
-          "candidate_id": "cand_sq_levir_002",
-          "confidence": 0.5137,
-          "uncertainty": 0.9995,
-          "shannon_entropy_reference": 0.9995,
+          "candidate_id": "cand_sq_levir_039",
+          "confidence": 0.302,
+          "uncertainty": 0.8837,
+          "shannon_entropy_reference": 0.8837,
           "local_grid": {
-            "x_meters": 1745.0,
-            "y_meters": 1760.0,
+            "x_meters": 3045.0,
+            "y_meters": 2835.0,
             "z_meters": 60.0,
-            "transit_distance_m": 2478.4
+            "transit_distance_m": 4160.4
           },
           "coordinates": {
-            "lat": 26.462885,
-            "lon": 80.215496
+            "lat": 26.472588,
+            "lon": 80.228531
           },
           "bbox_pixels": [
-            171,
-            173,
-            178,
-            179
+            281,
+            268,
+            328,
+            299
           ],
-          "pixel_area": 42,
-          "area_m2": 4200.0,
-          "area_hectares": 0.42
+          "pixel_area": 1457,
+          "area_m2": 145700.0,
+          "area_hectares": 14.57
         }
       ]
     },
@@ -656,10 +656,10 @@
     }
   },
   "aggregate_statistics": {
-    "total_candidates": 101,
-    "total_change_area_m2": 21821000.0,
-    "total_change_area_hectares": 2182.1,
-    "mean_confidence": 0.5619,
-    "mean_uncertainty": 0.9725
+    "total_candidates": 173,
+    "total_change_area_m2": 15963100.0,
+    "total_change_area_hectares": 1596.31,
+    "mean_confidence": 0.4478,
+    "mean_uncertainty": 0.9315
   }
 }

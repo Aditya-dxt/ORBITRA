@@ -153,6 +153,8 @@ class MissionDashboardGenerator:
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>ORBITRA: Mission Operations & Vision Dashboard</title>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <style>
     :root {
       --bg-dark: #0a0f1d;
@@ -234,9 +236,15 @@ class MissionDashboardGenerator:
       </div>
     </div>
     <div class="nav-corridors" id="corridor-nav"></div>
-    <div style="display: flex; gap: 8px;">
-      <span class="badge badge-success"><i class="fa-solid fa-check"></i> ECE: 0.0557 (Calibrated)</span>
-      <span class="badge badge-info"><i class="fa-solid fa-crosshairs"></i> 10m GSD (Sentinel-2)</span>
+    <div style="display: flex; gap: 8px; align-items: center;">
+      <button id="btn-open-map" type="button" onclick="openLiveMapView()" style="background: linear-gradient(135deg, #059669, #10b981); color: #ffffff; border: 1px solid rgba(52, 211, 153, 0.55); border-radius: 8px; padding: 7px 14px; font-size: 12px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 2px 10px rgba(16, 185, 129, 0.32);">
+        <i class="fa-solid fa-map-location-dot"></i> Live AOI Map
+      </button>
+      <button id="btn-open-upload" type="button" onclick="openUploadModal()" style="background: linear-gradient(135deg, #0284c7, #2563eb); color: #ffffff; border: 1px solid rgba(56, 189, 248, 0.55); border-radius: 8px; padding: 7px 14px; font-size: 12px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 2px 10px rgba(37, 99, 235, 0.35);">
+        <i class="fa-solid fa-cloud-arrow-up"></i> Upload T1 / T2
+      </button>
+      <span id="header-ece-badge" class="badge badge-success"><i class="fa-solid fa-check"></i> ECE: 0.0557 (Calibrated)</span>
+      <span id="header-gsd-badge" class="badge badge-info"><i class="fa-solid fa-crosshairs"></i> 10m GSD (Sentinel-2)</span>
     </div>
   </header>
 
@@ -244,6 +252,7 @@ class MissionDashboardGenerator:
     <div class="viewport-card">
       <div class="viewport-toolbar">
         <div class="view-modes">
+          <button class="mode-tab" data-mode="map"><i class="fa-solid fa-map-location-dot"></i> Live Map AOI</button>
           <button class="mode-tab active" data-mode="swipe"><i class="fa-solid fa-arrows-left-right"></i> Wipe / Swipe</button>
           <button class="mode-tab" data-mode="heatmap"><i class="fa-solid fa-fire"></i> Heatmap</button>
           <button class="mode-tab" data-mode="detections"><i class="fa-solid fa-vector-square"></i> Detections</button>
@@ -261,7 +270,108 @@ class MissionDashboardGenerator:
           <span id="heat-val">70%</span>
         </div>
       </div>
-      <div class="viewport-canvas-container">
+      <div class="viewport-canvas-container" id="viewport-canvas-container">
+        <div id="map-stage" style="display: none; position: relative; width: 100%; height: 100%; background: #020617;">
+          <style>
+            #map-stage .leaflet-container { background: #020617; font-family: inherit; }
+            #map-stage .map-glass { background: rgba(10, 15, 29, 0.90); border: 1px solid rgba(56, 189, 248, 0.35); border-radius: 10px; backdrop-filter: blur(8px); box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55); color: #e2e8f0; }
+            #map-stage .map-btn { background: #1e293b; color: #cbd5e1; border: 1px solid #334155; border-radius: 6px; padding: 5px 9px; font-size: 11px; font-weight: 600; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; }
+            #map-stage .map-btn:hover { background: #283548; color: #ffffff; }
+            #map-stage .map-btn.active { background: #0284c7; color: #ffffff; border-color: #38bdf8; }
+            #map-stage .map-ctrl-input { width: 100%; background: #0f172a; color: #f8fafc; border: 1px solid #334155; border-radius: 6px; padding: 5px 7px; font-size: 11px; box-sizing: border-box; }
+          </style>
+          <div id="leaflet-map" style="width: 100%; height: 100%; z-index: 1;"></div>
+
+          <div style="position: absolute; top: 10px; left: 10px; z-index: 1000; display: flex; flex-direction: column; gap: 6px; max-width: 340px;">
+            <form id="map-search-form" onsubmit="searchMapPlace(event)" class="map-glass" style="display: flex; align-items: center; gap: 6px; padding: 6px 10px;">
+              <i class="fa-solid fa-magnifying-glass" style="color: #94a3b8; font-size: 12px;"></i>
+              <input id="map-search-input" type="text" placeholder="Search place (Kanpur, PSIT, Noida...)" style="flex: 1; background: transparent; border: none; color: #f8fafc; font-size: 12px; outline: none; min-width: 185px;" />
+              <button type="submit" class="map-btn" style="padding: 3px 8px;">Go</button>
+            </form>
+            <div id="map-aoi-pill" class="map-glass" style="padding: 6px 10px; font-size: 11px; color: #cbd5e1;">
+              <i class="fa-solid fa-vector-square" style="color: #38bdf8;"></i> Click <b>Draw AOI</b> &amp; drag on map, or click <b>Use View</b>.
+            </div>
+          </div>
+
+          <div style="position: absolute; top: 10px; right: 10px; z-index: 1000; display: flex; flex-direction: column; align-items: flex-end; gap: 6px;">
+            <div class="map-glass" style="padding: 5px; display: flex; gap: 5px; flex-wrap: wrap;">
+              <button id="btn-map-draw" type="button" class="map-btn" onclick="toggleMapDraw()"><i class="fa-solid fa-crosshairs"></i> Draw AOI</button>
+              <button type="button" class="map-btn" onclick="useMapViewAoi()"><i class="fa-solid fa-expand"></i> Use View</button>
+              <button type="button" class="map-btn" onclick="clearMapAoi()" title="Clear AOI & detections"><i class="fa-solid fa-rotate-left"></i> Clear</button>
+            </div>
+            <div class="map-glass" style="padding: 4px; display: flex; gap: 4px;">
+              <button type="button" class="map-btn active" data-basemap="sat" onclick="setMapBaseLayer('sat')">Satellite</button>
+              <button type="button" class="map-btn" data-basemap="hybrid" onclick="setMapBaseLayer('hybrid')">Hybrid</button>
+              <button type="button" class="map-btn" data-basemap="street" onclick="setMapBaseLayer('street')">Street</button>
+            </div>
+          </div>
+
+          <div class="map-glass" style="position: absolute; right: 10px; bottom: 10px; z-index: 1000; width: 325px; max-width: calc(100% - 20px); padding: 10px 12px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(148, 163, 184, 0.2); padding-bottom: 6px;">
+              <span style="font-size: 11px; font-weight: 700; color: #38bdf8; letter-spacing: 0.04em;"><i class="fa-solid fa-satellite"></i> AUTO FETCH &amp; COMPARE</span>
+              <button id="btn-map-panel-toggle" type="button" class="map-btn" style="padding: 2px 7px; font-size: 10px;" onclick="toggleMapCtrlBody()">Hide</button>
+            </div>
+            <div id="map-ctrl-body" style="margin-top: 8px; display: flex; flex-direction: column; gap: 7px;">
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px;">
+                <div>
+                  <label style="display: block; font-size: 10px; color: #94a3b8; margin-bottom: 2px;">Past Date (T1)</label>
+                  <input id="map-t1-date" type="date" value="2020-12-16" class="map-ctrl-input" />
+                </div>
+                <div>
+                  <label style="display: block; font-size: 10px; color: #94a3b8; margin-bottom: 2px;">Present Date (T2)</label>
+                  <input id="map-t2-date" type="date" value="2024-12-12" class="map-ctrl-input" />
+                </div>
+              </div>
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px;">
+                <div>
+                  <label style="display: block; font-size: 10px; color: #94a3b8; margin-bottom: 2px;">Imagery Source</label>
+                  <select id="map-source" class="map-ctrl-input">
+                    <option value="auto" selected>Auto (Sharp Wayback -&gt; S2)</option>
+                    <option value="wayback">Esri Wayback (Sub-Meter)</option>
+                    <option value="sentinel2">Sentinel-2 L2A (Exact Dates)</option>
+                  </select>
+                </div>
+                <div>
+                  <label style="display: block; font-size: 10px; color: #94a3b8; margin-bottom: 2px;">Max Cloud: <span id="map-cloud-val" style="color: #38bdf8;">15%</span></label>
+                  <input id="map-cloud" type="range" min="0" max="80" value="15" style="width: 100%; margin-top: 4px; accent-color: #38bdf8;" oninput="document.getElementById('map-cloud-val').textContent=this.value+'%'" />
+                </div>
+              </div>
+              <div style="display: grid; grid-template-columns: 1.2fr 0.8fr 0.7fr; gap: 6px;">
+                <div>
+                  <label style="display: block; font-size: 10px; color: #94a3b8; margin-bottom: 2px;">Model</label>
+                  <select id="map-model" class="map-ctrl-input">
+                    <option value="finetuned_vhr" selected>Fine-Tuned VHR</option>
+                    <option value="deep_siamese">Building ResNet34</option>
+                    <option value="baseline">Baseline</option>
+                  </select>
+                </div>
+                <div>
+                  <label style="display: block; font-size: 10px; color: #94a3b8; margin-bottom: 2px;">ARES</label>
+                  <select id="map-policy" class="map-ctrl-input">
+                    <option value="B2" selected>B2</option>
+                    <option value="B3">B3</option>
+                    <option value="B4">B4</option>
+                    <option value="B1">B1</option>
+                    <option value="B0">B0</option>
+                  </select>
+                </div>
+                <div>
+                  <label style="display: block; font-size: 10px; color: #94a3b8; margin-bottom: 2px;">Thresh</label>
+                  <input id="map-thresh" type="number" min="0.15" max="0.85" step="0.05" value="0.42" class="map-ctrl-input" />
+                </div>
+              </div>
+              <div style="display: flex; gap: 6px; margin-top: 2px;">
+                <button id="btn-map-run" type="button" onclick="runLiveMapAnalysis()" style="flex: 1; background: linear-gradient(135deg, #059669, #10b981); color: #ffffff; border: none; border-radius: 7px; padding: 7px 10px; font-size: 11px; font-weight: 700; cursor: pointer;">
+                  <i class="fa-solid fa-satellite-dish"></i> Fetch &amp; Detect Changes
+                </button>
+                <button id="btn-map-compare-img" type="button" onclick="setViewMode('swipe')" style="display: none; background: #0284c7; color: #ffffff; border: none; border-radius: 7px; padding: 7px 9px; font-size: 11px; font-weight: 700; cursor: pointer;" title="Inspect fetched T1/T2 Wipe &amp; Heatmap">
+                  <i class="fa-solid fa-images"></i> Compare
+                </button>
+              </div>
+              <div id="map-status-line" style="font-size: 10px; color: #94a3b8; line-height: 1.35;">Select an area on the map, pick dates, and run.</div>
+            </div>
+          </div>
+        </div>
         <div id="viewer-stage">
           <img id="pre-layer" class="stage-layer" alt="Pre Image">
           <img id="post-layer" class="stage-layer" alt="Post Image">
@@ -276,7 +386,132 @@ class MissionDashboardGenerator:
       <div class="viewport-footer">
         <div><i class="fa-solid fa-calendar"></i> <span id="interval-label">Epoch: 2021 -> 2023</span></div>
         <div><i class="fa-solid fa-location-dot"></i> <span id="coords-label">Home Base: 26.447°N, 80.198°E</span></div>
-        <div><i class="fa-solid fa-satellite-dish"></i> Sensor: ESA Sentinel-2 Level-2A</div>
+        <div><i class="fa-solid fa-satellite-dish"></i> <span id="sensor-label">Sensor: ESA Sentinel-2 Level-2A</span></div>
+      </div>
+      <div id="custom-ares-summary" style="display: none; background: rgba(15, 23, 42, 0.92); border-top: 1px solid rgba(56, 189, 248, 0.25); padding: 12px 16px; font-size: 12px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 10px;">
+          <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+            <span style="color: #38bdf8; font-weight: 700;"><i class="fa-solid fa-microchip"></i> LIVE SATQUERY + ARES RUN</span>
+            <span id="live-meta-pill" style="background: rgba(56, 189, 248, 0.14); color: #bae6fd; padding: 3px 8px; border-radius: 6px; border: 1px solid rgba(56, 189, 248, 0.3);"></span>
+            <span id="live-ares-pill" style="background: rgba(34, 197, 94, 0.14); color: #bbf7d0; padding: 3px 8px; border-radius: 6px; border: 1px solid rgba(34, 197, 94, 0.3);"></span>
+          </div>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button type="button" onclick="downloadCustomJson('candidates')" style="background: #1e293b; color: #e2e8f0; border: 1px solid #475569; border-radius: 6px; padding: 4px 10px; font-size: 11px; cursor: pointer;"><i class="fa-solid fa-download"></i> Candidates JSON</button>
+            <button type="button" onclick="downloadCustomJson('ares')" style="background: #1e293b; color: #e2e8f0; border: 1px solid #475569; border-radius: 6px; padding: 4px 10px; font-size: 11px; cursor: pointer;"><i class="fa-solid fa-file-shield"></i> ARES Ledger JSON</button>
+          </div>
+        </div>
+        <div style="max-height: 150px; overflow-y: auto; border: 1px solid rgba(148, 163, 184, 0.2); border-radius: 6px;">
+          <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 11px;">
+            <thead style="background: rgba(30, 41, 59, 0.95); color: #94a3b8; position: sticky; top: 0;">
+              <tr>
+                <th style="padding: 6px 8px;">Candidate</th>
+                <th style="padding: 6px 8px;">Class</th>
+                <th style="padding: 6px 8px;">Conf / Unc</th>
+                <th style="padding: 6px 8px;">ARES Action</th>
+                <th style="padding: 6px 8px;">Energy</th>
+                <th style="padding: 6px 8px;">Decision Reason</th>
+              </tr>
+            </thead>
+            <tbody id="live-ares-ledger-body"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div id="upload-modal" style="display: none; position: fixed; inset: 0; z-index: 9999; background: rgba(2, 6, 23, 0.82); backdrop-filter: blur(6px); align-items: center; justify-content: center; padding: 16px;">
+        <style>
+          #upload-modal .up-card { width: 100%; max-width: 820px; max-height: 92vh; overflow-y: auto; background: #0f172a; border: 1px solid rgba(56, 189, 248, 0.35); border-radius: 14px; padding: 20px 22px; color: #e2e8f0; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65); }
+          #upload-modal .up-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 12px; }
+          #upload-modal .up-drop { border: 2px dashed rgba(148, 163, 184, 0.35); border-radius: 10px; padding: 12px; text-align: center; background: rgba(30, 41, 59, 0.55); cursor: pointer; transition: border-color 0.2s, background 0.2s; }
+          #upload-modal .up-drop:hover, #upload-modal .up-drop.dragover { border-color: #38bdf8; background: rgba(56, 189, 248, 0.1); }
+          #upload-modal .up-thumb { width: 100%; height: 155px; object-fit: contain; background: #020617; border-radius: 6px; margin-top: 8px; display: none; border: 1px solid rgba(148, 163, 184, 0.2); }
+          #upload-modal .up-ctrl { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 14px; }
+          #upload-modal label { display: block; font-size: 11px; color: #94a3b8; margin-bottom: 4px; font-weight: 600; }
+          #upload-modal input[type="text"], #upload-modal input[type="number"], #upload-modal select { width: 100%; background: #1e293b; color: #f8fafc; border: 1px solid #334155; border-radius: 6px; padding: 6px 8px; font-size: 12px; box-sizing: border-box; }
+          @media (max-width: 720px) { #upload-modal .up-grid, #upload-modal .up-ctrl { grid-template-columns: 1fr; } }
+        </style>
+        <div class="up-card">
+          <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(148, 163, 184, 0.2); padding-bottom: 10px;">
+            <div>
+              <h2 style="margin: 0; font-size: 16px; color: #f8fafc;"><i class="fa-solid fa-images" style="color: #38bdf8;"></i> Analyze Custom Past (T1) &amp; Present (T2) Images</h2>
+              <p style="margin: 3px 0 0; font-size: 11px; color: #94a3b8;">Runs live SatQuery change detection, calibration, georeferencing, and ARES autonomous triage.</p>
+            </div>
+            <button type="button" onclick="closeUploadModal()" style="background: transparent; border: none; color: #94a3b8; font-size: 18px; cursor: pointer;">&times;</button>
+          </div>
+
+          <div id="server-status-banner" style="margin-top: 12px; padding: 9px 12px; border-radius: 8px; font-size: 12px; background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.3); color: #bae6fd; display: flex; justify-content: space-between; align-items: center; gap: 10px;">
+            <span id="server-status-text"><i class="fa-solid fa-circle-notch fa-spin"></i> Checking local SatQuery live server...</span>
+            <button type="button" onclick="checkServerHealth()" style="background: #1e293b; color: #e2e8f0; border: 1px solid #475569; border-radius: 6px; padding: 4px 10px; font-size: 11px; cursor: pointer;">Retry</button>
+          </div>
+
+          <div class="up-grid">
+            <div class="up-drop" id="drop-t1" onclick="document.getElementById('file-t1').click()">
+              <input id="file-t1" type="file" accept="image/*,.tif,.tiff" style="display: none;" />
+              <div style="font-size: 12px; font-weight: 700; color: #38bdf8;"><i class="fa-solid fa-clock-rotate-left"></i> 1. Past Image (T1 / Before)</div>
+              <div id="info-t1" style="font-size: 11px; color: #94a3b8; margin-top: 4px;">Click or drag PNG / JPG / TIF here</div>
+              <img id="preview-t1" class="up-thumb" alt="T1 Preview" />
+            </div>
+            <div class="up-drop" id="drop-t2" onclick="document.getElementById('file-t2').click()">
+              <input id="file-t2" type="file" accept="image/*,.tif,.tiff" style="display: none;" />
+              <div style="font-size: 12px; font-weight: 700; color: #22c55e;"><i class="fa-solid fa-bolt"></i> 2. Present Image (T2 / After)</div>
+              <div id="info-t2" style="font-size: 11px; color: #94a3b8; margin-top: 4px;">Click or drag PNG / JPG / TIF here</div>
+              <img id="preview-t2" class="up-thumb" alt="T2 Preview" />
+            </div>
+          </div>
+
+          <div class="up-ctrl">
+            <div>
+              <label for="up-model">Detection Model</label>
+              <select id="up-model">
+                <option value="finetuned_vhr" selected>Fine-Tuned VHR Siamese (CDD_Real)</option>
+                <option value="deep_siamese">Siamese ResNet34-UNet (Building)</option>
+                <option value="baseline">Differential Baseline (No GPU Needed)</option>
+              </select>
+            </div>
+            <div>
+              <label for="up-threshold">Change Threshold: <span id="up-threshold-val" style="color: #38bdf8;">0.42</span></label>
+              <input id="up-threshold" type="range" min="0.15" max="0.85" step="0.01" value="0.42" style="width: 100%; margin-top: 6px;" oninput="document.getElementById('up-threshold-val').textContent=this.value" />
+            </div>
+            <div>
+              <label for="up-min-area">Min Region Area (px)</label>
+              <input id="up-min-area" type="number" min="4" max="2000" value="12" title="Use 8-15 px for vehicles/small targets, 25-60 px for large buildings" />
+            </div>
+            <div>
+              <label for="up-policy">ARES Triage Policy</label>
+              <select id="up-policy">
+                <option value="B2" selected>B2 - Adaptive Computation</option>
+                <option value="B3">B3 - Joint Benefit / Energy</option>
+                <option value="B4">B4 - Greedy Benefit / Energy</option>
+                <option value="B1">B1 - Uncertainty First</option>
+                <option value="B0">B0 - Fixed Pass Baseline</option>
+              </select>
+            </div>
+            <div>
+              <label for="up-battery">Drone Battery (Wh)</label>
+              <input id="up-battery" type="number" min="1" max="500" step="0.5" value="18.0" />
+            </div>
+            <div>
+              <label for="up-gsd">Ground Sample Distance (m/px)</label>
+              <input id="up-gsd" type="number" min="0.02" max="100" step="0.05" value="0.5" />
+            </div>
+          </div>
+
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 12px; gap: 10px; flex-wrap: wrap;">
+            <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+              <input id="up-zone-name" type="text" value="Custom Upload Analysis" style="width: 210px;" placeholder="Mission / Zone Title" />
+              <label style="display: inline-flex; align-items: center; gap: 6px; margin: 0; cursor: pointer; color: #cbd5e1;">
+                <input id="up-human-review" type="checkbox" checked /> Allow ARES Human Review
+              </label>
+            </div>
+            <div style="display: flex; gap: 8px; align-items: center;">
+              <button type="button" onclick="applyTargetPreset(8, 0.38, 0.3)" style="background: #1e293b; color: #cbd5e1; border: 1px solid #475569; border-radius: 6px; padding: 6px 10px; font-size: 11px; cursor: pointer;">Vehicle / Fine Preset</button>
+              <button type="button" onclick="applyTargetPreset(25, 0.45, 10.0)" style="background: #1e293b; color: #cbd5e1; border: 1px solid #475569; border-radius: 6px; padding: 6px 10px; font-size: 11px; cursor: pointer;">Sentinel-2 Building Preset</button>
+              <button id="btn-run-analysis" type="button" onclick="runCustomAnalysis()" style="background: linear-gradient(135deg, #059669, #10b981); color: #ffffff; border: none; border-radius: 8px; padding: 8px 16px; font-size: 12px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
+                <i class="fa-solid fa-play"></i> Detect Changes &amp; Run ARES
+              </button>
+            </div>
+          </div>
+          <div id="upload-error-box" style="display: none; margin-top: 10px; padding: 8px 12px; border-radius: 6px; background: rgba(239, 68, 68, 0.16); border: 1px solid rgba(239, 68, 68, 0.45); color: #fecaca; font-size: 12px;"></div>
+        </div>
       </div>
     </div>
 
@@ -393,6 +628,517 @@ __ORBITRA_DATA_JSON__
       renderCorridorsTable();
       switchCorridor('kanpur_bhauti');
       setupEventListeners();
+      initUploadStudio();
+      if (window.location.protocol !== 'file:' && typeof L !== 'undefined') {
+        setViewMode('map');
+      }
+    }
+
+    let uploadedT1DataUrl = null;
+    let uploadedT2DataUrl = null;
+    let lastCustomPayload = null;
+    const lastZonePayloads = {};
+    let liveServerAvailable = false;
+
+    let liveMap = null;
+    let mapBaseTileA = null;
+    let mapLabelsLayer = null;
+    let mapAoiLayer = null;
+    let mapResultLayer = null;
+    let mapCandidateRects = {};
+    let mapDrawActive = false;
+    let selectedAoiBbox = null;
+
+    function openLiveMapView() {
+      setViewMode('map');
+    }
+
+    function setViewMode(mode) {
+      viewMode = mode;
+      document.querySelectorAll('.mode-tab').forEach(b => {
+        b.classList.toggle('active', b.dataset.mode === mode);
+      });
+      updateView();
+    }
+
+    function computeAoiSummary(b) {
+      const [w, s, e, n] = b;
+      const lat = (s + n) / 2.0;
+      const lon = (w + e) / 2.0;
+      const km2 = Math.abs((e - w) * 111.32 * Math.cos((lat * Math.PI) / 180.0) * (n - s) * 110.574);
+      return { km2, ha: km2 * 100.0, lat, lon };
+    }
+
+    function updateAoiDisplay(b) {
+      selectedAoiBbox = b;
+      const pill = document.getElementById('map-aoi-pill');
+      if (mapAoiLayer) mapAoiLayer.clearLayers();
+      if (!b) {
+        if (pill) pill.innerHTML = '<i class="fa-solid fa-vector-square" style="color: #38bdf8;"></i> Click <b>Draw AOI</b> &amp; drag on map, or click <b>Use View</b>.';
+        return;
+      }
+      const info = computeAoiSummary(b);
+      if (pill) {
+        pill.innerHTML = `<i class="fa-solid fa-vector-square" style="color: #38bdf8;"></i> AOI: <b style="color:#38bdf8;">${info.km2.toFixed(3)} km²</b> (${info.ha.toFixed(1)} ha) · ${info.lat.toFixed(4)}°N, ${info.lon.toFixed(4)}°E`;
+      }
+      if (liveMap && mapAoiLayer && typeof L !== 'undefined') {
+        L.rectangle([[b[1], b[0]], [b[3], b[2]]], {
+          color: '#38bdf8',
+          weight: 2,
+          dashArray: '6 4',
+          fillOpacity: 0.08
+        }).addTo(mapAoiLayer);
+      }
+    }
+
+    function initLiveMap() {
+      if (liveMap || typeof L === 'undefined') return;
+      const el = document.getElementById('leaflet-map');
+      if (!el) return;
+
+      const zCur = db.zones[activeZoneKey];
+      const lat0 = (zCur && zCur.home_coordinates) ? zCur.home_coordinates.lat : 26.4475;
+      const lon0 = (zCur && zCur.home_coordinates) ? zCur.home_coordinates.lon : 80.1975;
+
+      liveMap = L.map(el, { center: [lat0, lon0], zoom: 15, boxZoom: false });
+      const SAT = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
+      const LABELS = 'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}';
+
+      mapBaseTileA = L.tileLayer(SAT, { attribution: 'Imagery © Esri', maxZoom: 19 }).addTo(liveMap);
+      mapLabelsLayer = L.tileLayer(LABELS, { maxZoom: 19, opacity: 0.9 });
+      mapAoiLayer = L.layerGroup().addTo(liveMap);
+      mapResultLayer = L.layerGroup().addTo(liveMap);
+
+      let startPt = null;
+      let dragRect = null;
+      liveMap.on('mousedown', (e) => {
+        if (!mapDrawActive) return;
+        liveMap.dragging.disable();
+        startPt = e.latlng;
+      });
+      liveMap.on('mousemove', (e) => {
+        if (!startPt) return;
+        if (dragRect) dragRect.remove();
+        dragRect = L.rectangle(L.latLngBounds(startPt, e.latlng), {
+          color: '#38bdf8',
+          weight: 2,
+          dashArray: '6 4',
+          fillOpacity: 0.12
+        }).addTo(liveMap);
+      });
+      liveMap.on('mouseup', (e) => {
+        if (!startPt) return;
+        const bnd = L.latLngBounds(startPt, e.latlng);
+        startPt = null;
+        if (dragRect) { dragRect.remove(); dragRect = null; }
+        liveMap.dragging.enable();
+        setMapDrawActive(false);
+        if ((bnd.getEast() - bnd.getWest()) > 0.0001 && (bnd.getNorth() - bnd.getSouth()) > 0.0001) {
+          updateAoiDisplay([bnd.getWest(), bnd.getSouth(), bnd.getEast(), bnd.getNorth()]);
+        }
+      });
+
+      if (selectedAoiBbox) {
+        updateAoiDisplay(selectedAoiBbox);
+      }
+      renderMapDetections();
+    }
+
+    function setMapDrawActive(flag) {
+      mapDrawActive = !!flag;
+      const btn = document.getElementById('btn-map-draw');
+      const mapEl = document.getElementById('leaflet-map');
+      if (btn) {
+        btn.classList.toggle('active', mapDrawActive);
+        btn.innerHTML = mapDrawActive
+          ? '<i class="fa-solid fa-crosshairs"></i> Drag Box...'
+          : '<i class="fa-solid fa-crosshairs"></i> Draw AOI';
+      }
+      if (mapEl) mapEl.style.cursor = mapDrawActive ? 'crosshair' : '';
+    }
+
+    function toggleMapDraw() {
+      initLiveMap();
+      setMapDrawActive(!mapDrawActive);
+    }
+
+    function useMapViewAoi() {
+      initLiveMap();
+      if (!liveMap) return;
+      const b = liveMap.getBounds().pad(-0.28);
+      updateAoiDisplay([b.getWest(), b.getSouth(), b.getEast(), b.getNorth()]);
+    }
+
+    function clearMapAoi() {
+      setMapDrawActive(false);
+      updateAoiDisplay(null);
+      if (mapResultLayer) mapResultLayer.clearLayers();
+      mapCandidateRects = {};
+      const st = document.getElementById('map-status-line');
+      if (st) st.textContent = 'Select an area on the map, pick dates, and run.';
+    }
+
+    function setMapBaseLayer(mode) {
+      initLiveMap();
+      if (!liveMap || !mapBaseTileA) return;
+      const SAT = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
+      const OSM = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
+      mapBaseTileA.setUrl(mode === 'street' ? OSM : SAT);
+      if (mode === 'hybrid') {
+        if (!liveMap.hasLayer(mapLabelsLayer)) liveMap.addLayer(mapLabelsLayer);
+      } else {
+        if (liveMap.hasLayer(mapLabelsLayer)) liveMap.removeLayer(mapLabelsLayer);
+      }
+      document.querySelectorAll('[data-basemap]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.basemap === mode);
+      });
+    }
+
+    function toggleMapCtrlBody() {
+      const body = document.getElementById('map-ctrl-body');
+      const btn = document.getElementById('btn-map-panel-toggle');
+      if (!body || !btn) return;
+      const hidden = body.style.display === 'none';
+      body.style.display = hidden ? 'flex' : 'none';
+      btn.textContent = hidden ? 'Hide' : 'Show';
+    }
+
+    async function searchMapPlace(e) {
+      if (e) e.preventDefault();
+      initLiveMap();
+      const input = document.getElementById('map-search-input');
+      const st = document.getElementById('map-status-line');
+      if (!input || !input.value.trim()) return;
+      const q = input.value.trim();
+      if (st) st.textContent = `Searching "${q}"...`;
+      try {
+        const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${encodeURIComponent(q)}`);
+        const arr = await res.json();
+        if (arr && arr[0] && liveMap) {
+          const lat = parseFloat(arr[0].lat);
+          const lon = parseFloat(arr[0].lon);
+          liveMap.setView([lat, lon], 16);
+          if (st) st.textContent = `Centered on: ${arr[0].display_name.slice(0, 65)}`;
+        } else if (st) {
+          st.textContent = 'Place not found. Try a nearby city or landmark.';
+        }
+      } catch (err) {
+        if (st) st.textContent = 'Geocoding unavailable. Zoom manually on the map.';
+      }
+    }
+
+    function renderMapDetections() {
+      if (!liveMap || !mapResultLayer || typeof L === 'undefined') return;
+      mapResultLayer.clearLayers();
+      mapCandidateRects = {};
+      const z = db.zones[activeZoneKey];
+      if (!z || !z.candidates) return;
+
+      z.candidates.forEach(c => {
+        if (!c.geo_bounds || c.geo_bounds.length !== 2) return;
+        const isSel = c.candidate_id === activeCandidateId;
+        let stroke = '#34d399';
+        if (c.ares_badge === 'badge-danger') stroke = '#f43f5e';
+        else if (c.ares_badge === 'badge-warning') stroke = '#fbbf24';
+        else if (c.ares_badge === 'badge-info') stroke = '#38bdf8';
+
+        const rect = L.rectangle(c.geo_bounds, {
+          color: isSel ? '#ffffff' : stroke,
+          weight: isSel ? 3.5 : 2,
+          fillColor: stroke,
+          fillOpacity: isSel ? 0.42 : 0.25
+        }).bindPopup(
+          `<b>${c.candidate_id}</b><br>` +
+          `Class: ${c.predicted_change || 'change'} | Area: ${Number(c.area_m2 || 0).toLocaleString()} m²<br>` +
+          `Conf: ${c.confidence.toFixed(3)} | Uncert: ${c.uncertainty.toFixed(3)}<br>` +
+          `ARES: <b>${c.ares_recommendation}</b> (${c.ares_cost})`
+        ).on('click', () => selectCandidate(c.candidate_id)).addTo(mapResultLayer);
+        mapCandidateRects[c.candidate_id] = rect;
+      });
+    }
+
+    async function runLiveMapAnalysis() {
+      initLiveMap();
+      const st = document.getElementById('map-status-line');
+      const btn = document.getElementById('btn-map-run');
+      const compareBtn = document.getElementById('btn-map-compare-img');
+
+      if (!selectedAoiBbox) {
+        useMapViewAoi();
+      }
+      if (!selectedAoiBbox) {
+        if (st) st.textContent = 'Please select an area on the map first.';
+        return;
+      }
+      if (window.location.protocol === 'file:') {
+        if (st) st.innerHTML = 'Open via <code>http://127.0.0.1:8000</code> (run <code>python SatQuery/examples/launch_orbitra_ui.py</code>).';
+        return;
+      }
+
+      const prevHtml = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Fetching & Analyzing...';
+      if (st) st.textContent = 'Downloading T1 & T2 imagery for selected dates and running SatQuery + ARES...';
+
+      try {
+        const body = {
+          bbox: selectedAoiBbox,
+          t1_date: document.getElementById('map-t1-date').value || '2020-12-16',
+          t2_date: document.getElementById('map-t2-date').value || '2024-12-12',
+          imagery_source: document.getElementById('map-source').value || 'auto',
+          max_cloud: parseFloat(document.getElementById('map-cloud').value) || 15,
+          model: document.getElementById('map-model').value || 'finetuned_vhr',
+          policy: document.getElementById('map-policy').value || 'B2',
+          threshold: parseFloat(document.getElementById('map-thresh').value) || 0.42,
+          min_pixel_area: 12,
+          zone_name: 'Live Map AOI'
+        };
+
+        const res = await fetch('/api/analyze_aoi', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        });
+        const data = await res.json();
+        if (!res.ok || data.status !== 'ok') {
+          throw new Error(data.error || ('Server error HTTP ' + res.status));
+        }
+
+        lastZonePayloads[data.zone_key] = data;
+        lastZonePayloads[data.zone_key] = data;
+        lastCustomPayload = data;
+        db.zones[data.zone_key] = data.zone;
+        renderCorridorNav();
+        renderCorridorsTable();
+        switchCorridor(data.zone_key);
+        renderCustomAnalysisSummary(data);
+        renderMapDetections();
+
+        if (compareBtn) compareBtn.style.display = 'inline-flex';
+        const m = data.meta || {};
+        if (st) {
+          let msg = `Done (${m.source_used || 'imagery'}): ${data.zone.pre_date} vs ${data.zone.post_date} · ${m.candidate_count || 0} changes at ${m.effective_gsd_meters || '?'} m/px.`;
+          if (m.warning) msg += ` Notice: ${m.warning}`;
+          st.textContent = msg;
+        }
+      } catch (err) {
+        if (st) st.textContent = 'Error: ' + (err.message || String(err));
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = prevHtml;
+      }
+    }
+
+    function openUploadModal() {
+      const modal = document.getElementById('upload-modal');
+      if (modal) {
+        modal.style.display = 'flex';
+        checkServerHealth();
+      }
+    }
+
+    function closeUploadModal() {
+      const modal = document.getElementById('upload-modal');
+      if (modal) modal.style.display = 'none';
+    }
+
+    function applyTargetPreset(minArea, thresh, gsd) {
+      document.getElementById('up-min-area').value = minArea;
+      document.getElementById('up-threshold').value = thresh;
+      document.getElementById('up-threshold-val').textContent = String(thresh);
+      document.getElementById('up-gsd').value = gsd;
+    }
+
+    function _bindImagePicker(inputId, dropId, previewId, infoId, setter) {
+      const input = document.getElementById(inputId);
+      const drop = document.getElementById(dropId);
+      const preview = document.getElementById(previewId);
+      const info = document.getElementById(infoId);
+      if (!input || !drop) return;
+
+      const handleFile = (file) => {
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          setter(reader.result);
+          preview.src = reader.result;
+          preview.style.display = 'block';
+          const kb = Math.round(file.size / 1024);
+          info.textContent = `${file.name} (${kb.toLocaleString()} KB)`;
+        };
+        reader.readAsDataURL(file);
+      };
+
+      input.onchange = () => { if (input.files && input.files[0]) handleFile(input.files[0]); };
+      drop.ondragover = (e) => { e.preventDefault(); drop.classList.add('dragover'); };
+      drop.ondragleave = () => drop.classList.remove('dragover');
+      drop.ondrop = (e) => {
+        e.preventDefault();
+        drop.classList.remove('dragover');
+        if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]) {
+          handleFile(e.dataTransfer.files[0]);
+        }
+      };
+    }
+
+    function initUploadStudio() {
+      _bindImagePicker('file-t1', 'drop-t1', 'preview-t1', 'info-t1', (v) => { uploadedT1DataUrl = v; });
+      _bindImagePicker('file-t2', 'drop-t2', 'preview-t2', 'info-t2', (v) => { uploadedT2DataUrl = v; });
+      if (window.location.protocol !== 'file:') {
+        checkServerHealth();
+      }
+    }
+
+    async function checkServerHealth() {
+      const banner = document.getElementById('server-status-banner');
+      const txt = document.getElementById('server-status-text');
+      if (!banner || !txt) return;
+
+      if (window.location.protocol === 'file:') {
+        liveServerAvailable = false;
+        banner.style.background = 'rgba(245, 158, 11, 0.14)';
+        banner.style.borderColor = 'rgba(245, 158, 11, 0.45)';
+        banner.style.color = '#fde68a';
+        txt.innerHTML = 'Opened as local file (<code>file://</code>). Start live engine to analyze uploads: <code>python SatQuery/examples/launch_orbitra_ui.py</code>';
+        return;
+      }
+
+      try {
+        const res = await fetch('/api/health', { cache: 'no-store' });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        const info = await res.json();
+        liveServerAvailable = true;
+        banner.style.background = 'rgba(34, 197, 94, 0.14)';
+        banner.style.borderColor = 'rgba(34, 197, 94, 0.4)';
+        banner.style.color = '#bbf7d0';
+        const gpuNote = info.cuda_available ? 'CUDA GPU Ready' : 'CPU Mode';
+        txt.innerHTML = `<i class="fa-solid fa-check-circle"></i> Live server connected (${gpuNote}, default: <b>${info.default_model}</b>).`;
+        const modelSelect = document.getElementById('up-model');
+        if (modelSelect && info.default_model) {
+          modelSelect.value = info.default_model;
+        }
+      } catch (err) {
+        liveServerAvailable = false;
+        banner.style.background = 'rgba(239, 68, 68, 0.14)';
+        banner.style.borderColor = 'rgba(239, 68, 68, 0.45)';
+        banner.style.color = '#fecaca';
+        txt.innerHTML = 'Server unreachable. Run <code>python SatQuery/examples/launch_orbitra_ui.py</code> in <code>E:\\ORBITRA</code>.';
+      }
+    }
+
+    async function runCustomAnalysis() {
+      const errBox = document.getElementById('upload-error-box');
+      const btn = document.getElementById('btn-run-analysis');
+      errBox.style.display = 'none';
+
+      if (!uploadedT1DataUrl || !uploadedT2DataUrl) {
+        errBox.textContent = 'Please select both a Past (T1) image and a Present (T2) image before running.';
+        errBox.style.display = 'block';
+        return;
+      }
+      if (window.location.protocol === 'file:' && !liveServerAvailable) {
+        errBox.innerHTML = 'Cannot invoke Python neural network from <code>file://</code>. Run <code>python SatQuery/examples/launch_orbitra_ui.py</code> and open <code>http://127.0.0.1:8000</code>.';
+        errBox.style.display = 'block';
+        return;
+      }
+
+      const prevHtml = btn.innerHTML;
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Running SatQuery + ARES...';
+
+      try {
+        const body = {
+          pre_image: uploadedT1DataUrl,
+          post_image: uploadedT2DataUrl,
+          zone_name: document.getElementById('up-zone-name').value || 'Custom Upload Analysis',
+          model: document.getElementById('up-model').value,
+          threshold: parseFloat(document.getElementById('up-threshold').value),
+          min_pixel_area: parseInt(document.getElementById('up-min-area').value, 10) || 12,
+          policy: document.getElementById('up-policy').value,
+          battery_wh: parseFloat(document.getElementById('up-battery').value) || 18.0,
+          gsd_meters: parseFloat(document.getElementById('up-gsd').value) || 0.5,
+          allow_human_review: document.getElementById('up-human-review').checked
+        };
+
+        const res = await fetch('/api/analyze', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        });
+        const data = await res.json();
+        if (!res.ok || data.status !== 'ok') {
+          throw new Error(data.error || ('Server error HTTP ' + res.status));
+        }
+
+        lastZonePayloads[data.zone_key] = data;
+        lastCustomPayload = data;
+        db.zones[data.zone_key] = data.zone;
+        renderCorridorNav();
+        renderCorridorsTable();
+        switchCorridor(data.zone_key);
+        renderCustomAnalysisSummary(data);
+        closeUploadModal();
+      } catch (err) {
+        errBox.textContent = 'Analysis failed: ' + (err.message || String(err));
+        errBox.style.display = 'block';
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = prevHtml;
+      }
+    }
+
+    function renderCustomAnalysisSummary(data) {
+      const box = document.getElementById('custom-ares-summary');
+      const metaPill = document.getElementById('live-meta-pill');
+      const aresPill = document.getElementById('live-ares-pill');
+      const tbody = document.getElementById('live-ares-ledger-body');
+      const sensorEl = document.getElementById('sensor-label');
+      const gsdBadge = document.getElementById('header-gsd-badge');
+      if (!box || !data || !data.zone) return;
+
+      const meta = data.meta || {};
+      const rep = data.ares_report || {};
+      const shape = meta.processed_shape || [512, 512];
+      metaPill.textContent = `${meta.model_resolved || 'model'} | ${shape[0]}x${shape[1]} px | ${meta.candidate_count || 0} changes (${meta.changed_area_pct || 0}% area) | shift (${(meta.alignment_shift_px || [0,0]).join(', ')}) px`;
+
+      if (rep.policy_id) {
+        aresPill.textContent = `ARES ${rep.policy_id}: ${rep.candidates_inspected || 0} inspected, ${rep.candidates_deferred || 0} deferred | Final Batt: ${Number(rep.final_battery_wh || 0).toFixed(2)}/${Number(rep.initial_battery_wh || 0).toFixed(2)} Wh | Safe Return: ${rep.safe_return_completed ? 'YES' : 'NO'}`;
+      } else {
+        aresPill.textContent = 'ARES Report Unavailable';
+      }
+
+      if (sensorEl && data.zone.sensor) sensorEl.textContent = data.zone.sensor;
+      if (gsdBadge && data.zone.gsd_meters) gsdBadge.innerHTML = `<i class="fa-solid fa-crosshairs"></i> ${data.zone.gsd_meters}m GSD (Custom)`;
+
+      const cMap = {};
+      (data.zone.candidates || []).forEach(c => { cMap[c.candidate_id] = c; });
+      const rows = (data.ledger || []).map(rec => {
+        const c = cMap[rec.candidate_id] || {};
+        const confStr = c.confidence !== undefined ? `${Number(c.confidence).toFixed(2)} / ${Number(c.uncertainty).toFixed(2)}` : '-';
+        return `<tr style="border-top: 1px solid rgba(148, 163, 184, 0.12); cursor: pointer;" onclick="selectCandidate('${rec.candidate_id}')">
+          <td style="padding: 5px 8px; color: #38bdf8; font-weight: 600;">${rec.candidate_id}</td>
+          <td style="padding: 5px 8px;">${c.predicted_change || '-'}</td>
+          <td style="padding: 5px 8px;">${confStr}</td>
+          <td style="padding: 5px 8px; font-weight: 700; color: #f8fafc;">${rec.selected_action}</td>
+          <td style="padding: 5px 8px;">${Number(rec.action_energy_joules || 0).toFixed(0)} J</td>
+          <td style="padding: 5px 8px; color: #cbd5e1;">${rec.reason || ''}</td>
+        </tr>`;
+      });
+      tbody.innerHTML = rows.length ? rows.join('') : '<tr><td colspan="6" style="padding: 8px; color: #94a3b8;">No changed regions detected at the selected threshold. Try lowering Change Threshold or Min Region Area.</td></tr>';
+      box.style.display = 'block';
+    }
+
+    function downloadCustomJson(kind) {
+      if (!lastCustomPayload) return;
+      const obj = kind === 'ares'
+        ? { ares_report: lastCustomPayload.ares_report, ledger: lastCustomPayload.ledger, meta: lastCustomPayload.meta }
+        : { meta: lastCustomPayload.meta, candidates: lastCustomPayload.candidates_raw };
+      const blob = new Blob([JSON.stringify(obj, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = kind === 'ares' ? 'orbitra_custom_ares_report.json' : 'orbitra_custom_candidates.json';
+      a.click();
+      URL.revokeObjectURL(a.href);
     }
 
     function renderCorridorNav() {
@@ -401,6 +1147,7 @@ __ORBITRA_DATA_JSON__
       for (const [key, z] of Object.entries(db.zones)) {
         const btn = document.createElement('button');
         btn.className = `corridor-btn ${key === activeZoneKey ? 'active' : ''}`;
+        btn.dataset.zoneKey = key;
         btn.innerHTML = `<i class="fa-solid fa-location-dot"></i> ${z.name.split('/')[0].trim()}`;
         btn.onclick = () => switchCorridor(key);
         nav.appendChild(btn);
@@ -412,7 +1159,7 @@ __ORBITRA_DATA_JSON__
       const z = db.zones[key];
 
       document.querySelectorAll('.corridor-btn').forEach(btn => {
-        btn.classList.toggle('active', btn.textContent.includes(z.name.split('/')[0].trim()));
+        btn.classList.toggle('active', btn.dataset.zoneKey === key);
       });
 
       preLayer.src = z.pre_img_url;
@@ -424,10 +1171,39 @@ __ORBITRA_DATA_JSON__
       document.getElementById('coords-label').textContent = `Home Base: ${z.home_coordinates.lat}°N, ${z.home_coordinates.lon}°E`;
       document.getElementById('cand-count').textContent = z.candidates.length;
 
+      const sensorEl = document.getElementById('sensor-label');
+      const gsdBadge = document.getElementById('header-gsd-badge');
+      const liveSummary = document.getElementById('custom-ares-summary');
+      const payloadForZone = lastZonePayloads[key];
+      if ((key === 'custom_upload' || key === 'live_map_aoi') && payloadForZone) {
+        lastCustomPayload = payloadForZone;
+        renderCustomAnalysisSummary(payloadForZone);
+      } else {
+        if (sensorEl) sensorEl.textContent = 'Sensor: ESA Sentinel-2 Level-2A';
+        if (gsdBadge) gsdBadge.innerHTML = '<i class="fa-solid fa-crosshairs"></i> 10m GSD (Sentinel-2)';
+        if (liveSummary) liveSummary.style.display = 'none';
+      }
+
       renderCandidatesList(z.candidates);
 
       if (z.candidates.length > 0) {
         selectCandidate(z.candidates[0].candidate_id);
+      } else {
+        activeCandidateId = null;
+        document.getElementById('sel-cand-id').textContent = 'No changes detected';
+        document.getElementById('sel-cand-area').textContent = '0 m²';
+        document.getElementById('sel-conf-val').textContent = '0.000';
+        document.getElementById('sel-conf-bar').style.width = '0%';
+        document.getElementById('sel-unc-val').textContent = '0.000';
+        document.getElementById('sel-unc-bar').style.width = '0%';
+        document.getElementById('sel-local-xy').textContent = '-';
+        document.getElementById('sel-dist').textContent = '-';
+        document.getElementById('sel-geodetic').textContent = '-';
+        document.getElementById('sel-m2').textContent = '0 m²';
+        document.getElementById('sel-ares-act').textContent = 'NONE (NO CHANGE)';
+        document.getElementById('sel-ares-cost').textContent = '0 J (0.00 Wh)';
+        document.getElementById('sel-ares-cost').className = 'badge badge-success';
+        drawOverlay();
       }
 
       updateView();
@@ -483,6 +1259,12 @@ __ORBITRA_DATA_JSON__
       document.getElementById('sel-ares-cost').className = `badge ${cand.ares_badge}`;
 
       drawOverlay();
+      if (viewMode === 'map') {
+        renderMapDetections();
+        if (mapCandidateRects[candId] && liveMap) {
+          mapCandidateRects[candId].openPopup();
+        }
+      }
     }
 
     function drawOverlay() {
@@ -490,7 +1272,13 @@ __ORBITRA_DATA_JSON__
       const z = db.zones[activeZoneKey];
 
       z.candidates.forEach(c => {
-        const [xmin, ymin, xmax, ymax] = c.bbox_pixels;
+        const sx = 512 / (z.image_width || 512);
+        const sy = 512 / (z.image_height || 512);
+        const [rawXmin, rawYmin, rawXmax, rawYmax] = c.bbox_pixels;
+        const xmin = rawXmin * sx;
+        const ymin = rawYmin * sy;
+        const xmax = rawXmax * sx;
+        const ymax = rawYmax * sy;
         const w = xmax - xmin;
         const h = ymax - ymin;
         const isSelected = c.candidate_id === activeCandidateId;
@@ -513,6 +1301,29 @@ __ORBITRA_DATA_JSON__
     function updateView() {
       const swipeCtrl = document.getElementById('swipe-control');
       const heatCtrl = document.getElementById('heat-control');
+      const mapStage = document.getElementById('map-stage');
+      const viewerStage = document.getElementById('viewer-stage');
+      const container = document.getElementById('viewport-canvas-container');
+
+      if (viewMode === 'map') {
+        swipeCtrl.style.display = 'none';
+        heatCtrl.style.display = 'none';
+        if (viewerStage) viewerStage.style.display = 'none';
+        if (mapStage) mapStage.style.display = 'block';
+        if (container) container.style.height = '600px';
+        initLiveMap();
+        if (liveMap) {
+          setTimeout(() => {
+            liveMap.invalidateSize();
+            renderMapDetections();
+          }, 50);
+        }
+        return;
+      }
+
+      if (mapStage) mapStage.style.display = 'none';
+      if (viewerStage) viewerStage.style.display = 'block';
+      if (container) container.style.height = '540px';
 
       if (viewMode === 'swipe') {
         swipeCtrl.style.display = 'flex';
@@ -575,10 +1386,7 @@ __ORBITRA_DATA_JSON__
     function setupEventListeners() {
       document.querySelectorAll('.mode-tab').forEach(btn => {
         btn.onclick = () => {
-          document.querySelectorAll('.mode-tab').forEach(b => b.classList.remove('active'));
-          btn.classList.add('active');
-          viewMode = btn.dataset.mode;
-          updateView();
+          setViewMode(btn.dataset.mode);
         };
       });
 
@@ -598,8 +1406,11 @@ __ORBITRA_DATA_JSON__
 
       overlayCanvas.onclick = (e) => {
         const rect = overlayCanvas.getBoundingClientRect();
-        const x = (e.clientX - rect.left) * (512 / rect.width);
-        const y = (e.clientY - rect.top) * (512 / rect.height);
+        const zClick = db.zones[activeZoneKey];
+        const imgW = (zClick && zClick.image_width) ? zClick.image_width : 512;
+        const imgH = (zClick && zClick.image_height) ? zClick.image_height : 512;
+        const x = (e.clientX - rect.left) * (imgW / rect.width);
+        const y = (e.clientY - rect.top) * (imgH / rect.height);
 
         const z = db.zones[activeZoneKey];
         for (const c of z.candidates) {

@@ -17,10 +17,10 @@ All candidate records are strictly formatted and validated under schema `v1.0.0`
 ### Cross-Zone Aggregate Summary
 
 - **Operational Corridors:** 4 zones
-- **Total Candidate Detections:** 101 candidate regions
-- **Total Cumulative Change Footprint:** **2182.1 hectares** (21,821,000 m²)
-- **Mean Calibrated Confidence ($p$):** `0.5619`
-- **Mean Shannon Entropy Uncertainty ($u$):** `0.9725`
+- **Total Candidate Detections:** 173 candidate regions
+- **Total Cumulative Change Footprint:** **1596.31 hectares** (15,963,100 m²)
+- **Mean Calibrated Confidence ($p$):** `0.4478`
+- **Mean Shannon Entropy Uncertainty ($u$):** `0.9315`
 
 ---
 
@@ -28,7 +28,7 @@ All candidate records are strictly formatted and validated under schema `v1.0.0`
 
 | Zone Identifier | Geographic Corridor | Typology | Baseline Window | Candidates | Change Area (ha) | Mean $p$ | Mean $u$ | Max Transit |
 | :--- | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: |
-| **`kanpur_bhauti`** | Kanpur / Bhauti Corridor, Uttar Pradesh | High-growth industrial and highway construction along NH-19 near PSIT Kanpur | `2021-12-07` → `2023-12-24` | **5** | 2063.78 ha | `0.492` | `0.999` | 4776.0 m |
+| **`kanpur_bhauti`** | Kanpur / Bhauti Corridor, Uttar Pradesh | High-growth industrial and highway construction along NH-19 near PSIT Kanpur | `2021-12-07` → `2023-12-24` | **77** | 1477.99 ha | `0.301` | `0.882` | 7014.5 m |
 | **`delhi_ncr`** | Delhi NCR / Gurugram Development Corridor | Rapid commercial and residential urban spread in NCR | `2021-12-20` → `2023-12-10` | **9** | 21.01 ha | `0.464` | `0.991` | 5659.7 m |
 | **`bengaluru_tech`** | Bengaluru Electronic City Infrastructure | Metro rail expansion and tech park infrastructure developments | `2022-01-23` → `2024-01-23` | **28** | 22.31 ha | `0.546` | `0.976` | 5463.2 m |
 | **`chennai_sriperumbudur`** | Chennai / Sriperumbudur Industrial Corridor | Automotive and electronics manufacturing land development | `2021-12-21` → `2023-11-16` | **59** | 75.0 ha | `0.590` | `0.966` | 6941.1 m |
@@ -44,24 +44,24 @@ All candidate records are strictly formatted and validated under schema `v1.0.0`
 - **Sentinel-2 L2A Pre-Scene (T1):** `S2B_MSIL2A_20211207T052209_R062_T44RMQ_20230129T143928` (2021-12-07T05:22:09Z)
 - **Sentinel-2 L2A Post-Scene (T2):** `S2B_MSIL2A_20231224T051229_R019_T44RMQ_20231224T091848` (2023-12-24T05:12:29Z)
 - **Phase Correlation Co-Registration Shift:** $\Delta x = 0.12\text{ px}$, $\Delta y = 0.24\text{ px}$
-- **Detection Volume:** **5 change candidates** covering **2063.78 hectares**
-- **Confidence Range:** `0.472` to `0.514` (Mean: `0.492`)
-- **Uncertainty Range:** `0.998` to `1.000` (Mean: `0.999`)
+- **Detection Volume:** **77 change candidates** covering **1477.99 hectares**
+- **Confidence Range:** `0.292` to `0.367` (Mean: `0.301`)
+- **Uncertainty Range:** `0.871` to `0.948` (Mean: `0.882`)
 
 #### ARES Dispatch Simulation Summary
-- **Policy Evaluated:** `B3` (Joint Policy)
-- **Battery Initial / Final:** `50.0 Wh` → `49.93 Wh`
-- **Action Energy Spent:** `0.07 Wh` (250 J)
+- **Policy Evaluated:** `B2` (Adaptive Computation)
+- **Battery Initial / Final:** `50.0 Wh` → `2.57 Wh`
+- **Action Energy Spent:** `36.24 Wh` (130,466 J)
 - **Safe Return Completed:** `True`
 
 #### High-Priority Candidate Inspection Cards
 
 | Candidate ID | Pixel BBox | Local Metric Grid (x, y, z) | Geodetic (Lat, Lon) | Area (m²) | Conf ($p$) | Unc ($u$) | Shannon $h(p)$ | Transit Dist |
 | :--- | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :---: |
-| **`cand_sq_levir_005`** | `[110, 0, 512, 512]` | (3110.0m, 2560.0m, 60.0m) | `26.47011, 80.22918` | 20,582,400 m² | `0.486` | `0.999` | `0.999` | 4028.1 m |
-| **`cand_sq_levir_004`** | `[468, 0, 487, 20]` | (4775.0m, 100.0m, 60.0m) | `26.44790, 80.24588` | 38,000 m² | `0.508` | `1.000` | `1.000` | 4776.0 m |
-| **`cand_sq_levir_003`** | `[154, 156, 164, 166]` | (1590.0m, 1610.0m, 60.0m) | `26.46153, 80.21394` | 10,000 m² | `0.472` | `0.998` | `0.998` | 2262.8 m |
-| **`cand_sq_levir_002`** | `[171, 173, 178, 179]` | (1745.0m, 1760.0m, 60.0m) | `26.46288, 80.21550` | 4,200 m² | `0.514` | `1.000` | `1.000` | 2478.4 m |
+| **`cand_sq_levir_070`** | `[217, 34, 508, 443]` | (3625.0m, 2385.0m, 60.0m) | `26.46853, 80.23435` | 11,901,900 m² | `0.299` | `0.880` | `0.880` | 4339.2 m |
+| **`cand_sq_levir_040`** | `[331, 258, 388, 363]` | (3595.0m, 3105.0m, 60.0m) | `26.47502, 80.23404` | 598,500 m² | `0.296` | `0.876` | `0.876` | 4750.3 m |
+| **`cand_sq_levir_021`** | `[385, 360, 442, 403]` | (4135.0m, 3815.0m, 60.0m) | `26.48143, 80.23946` | 245,100 m² | `0.293` | `0.873` | `0.873` | 5626.1 m |
+| **`cand_sq_levir_039`** | `[281, 268, 328, 299]` | (3045.0m, 2835.0m, 60.0m) | `26.47259, 80.22853` | 145,700 m² | `0.302` | `0.884` | `0.884` | 4160.4 m |
 
 ### 3.2 Delhi NCR / Gurugram Development Corridor (`delhi_ncr`)
 
