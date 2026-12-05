@@ -15,7 +15,8 @@ ARES/
 ├── README.md                     # Module documentation & running implementation log
 ├── docs/
 │   ├── DESIGN.md                 # Architecture, energy kinematics, reserve math, policy arena (B0-B4)
-│   └── INTERFACE_PROPOSAL.md     # Provisional schema proposal & 7-point review checklist
+│   ├── INTERFACE_PROPOSAL.md     # v1.0.0 shared SatQuery handoff specification
+│   └── RESULTS_AND_DEMO.md       # Matched-budget results, interpretation, and presentation/demo guide
 ├── ares/
 │   ├── schemas/                  # Pydantic validation (SatQueryRecord vs AresCandidateState)
 │   ├── energy/                   # Joule-based accounting, kinematics, post-action return reserve
@@ -91,6 +92,8 @@ python -m unittest discover -s tests -v
 | 24-32 | Dashboard, end-to-end integration with SatQuery records, final reporting | Planned |
 
 ## Matched-Budget Policy Benchmark
+
+For the rerun results, interpretation, and a concise presentation/demo script, see [ARES Results & Demonstration Guide](docs/RESULTS_AND_DEMO.md).
 
 From the repository root, run:
 
