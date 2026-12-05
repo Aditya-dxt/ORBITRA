@@ -52,7 +52,12 @@ def main():
     parser.add_argument("--epochs", type=int, default=20, help="Number of training epochs (default: 20).")
     parser.add_argument("--batch-size", type=int, default=8, help="Mini-batch size (default: 8 for 6GB GPU).")
     parser.add_argument("--lr", type=float, default=1.5e-4, help="AdamW learning rate (default: 1.5e-4).")
-    parser.add_argument("--workers", type=int, default=2, help="DataLoader worker processes (default: 2).")
+    parser.add_argument(
+        "--workers",
+        type=int,
+        default=0 if os.name == "nt" else 2,
+        help="DataLoader worker processes (default: 0 on Windows, 2 on POSIX).",
+    )
     parser.add_argument("--max-train", type=int, default=None, help="Optional cap on training pairs (quick test).")
     parser.add_argument("--max-val", type=int, default=None, help="Optional cap on validation pairs.")
     args = parser.parse_args()
@@ -69,9 +74,11 @@ def main():
         sys.exit(1)
 
     from SatQuery.satquery.models.trainer import SiameseTrainer
+    import torch
 
     train_dirs = [os.path.join(d, "train") for d in args.dataset_dir if os.path.isdir(os.path.join(d, "train"))]
     val_dirs = [os.path.join(d, "val") for d in args.dataset_dir if os.path.isdir(os.path.join(d, "val"))]
+    test_dirs = [os.path.join(d, "test") for d in args.dataset_dir if os.path.isdir(os.path.join(d, "test"))]
 
     if not train_dirs or not val_dirs:
         print(f"Could not find train/ and val/ subdirectories inside: {args.dataset_dir}")
@@ -86,6 +93,19 @@ def main():
         learning_rate=args.lr,
     )
 
+    baseline_test_metrics = None
+    if test_dirs:
+        print("\nEvaluating pre-training baseline on held-out test split...")
+        baseline_test_metrics = trainer.evaluate_split(
+            test_dirs, batch_size=args.batch_size, num_workers=args.workers
+        )
+        print(
+            f"Baseline Test (N={baseline_test_metrics['num_samples']}): "
+            f"Acc={baseline_test_metrics['accuracy']:.4f} | P={baseline_test_metrics['precision']:.4f} | "
+            f"R={baseline_test_metrics['recall']:.4f} | F1={baseline_test_metrics['val_f1']:.4f} | "
+            f"IoU={baseline_test_metrics['val_iou']:.4f}"
+        )
+
     summary = trainer.train(
         train_dirs=train_dirs,
         val_dirs=val_dirs,
@@ -95,6 +115,27 @@ def main():
         max_train_samples=args.max_train,
         max_val_samples=args.max_val,
     )
+
+    finetuned_test_metrics = None
+    if test_dirs and os.path.isfile(args.output):
+        print("\nLoading best saved checkpoint for held-out test evaluation...")
+        try:
+            best_ckpt = torch.load(args.output, map_location=trainer.device, weights_only=False)
+        except TypeError:
+            best_ckpt = torch.load(args.output, map_location=trainer.device)
+        trainer.model.load_state_dict(best_ckpt.get("model_state_dict", best_ckpt))
+        finetuned_test_metrics = trainer.evaluate_split(
+            test_dirs, batch_size=args.batch_size, num_workers=args.workers
+        )
+        print(
+            f"Fine-Tuned Test (N={finetuned_test_metrics['num_samples']}): "
+            f"Acc={finetuned_test_metrics['accuracy']:.4f} | P={finetuned_test_metrics['precision']:.4f} | "
+            f"R={finetuned_test_metrics['recall']:.4f} | F1={finetuned_test_metrics['val_f1']:.4f} | "
+            f"IoU={finetuned_test_metrics['val_iou']:.4f} | Spec={finetuned_test_metrics['specificity']:.4f}"
+        )
+
+    summary["baseline_test_metrics"] = baseline_test_metrics
+    summary["finetuned_test_metrics"] = finetuned_test_metrics
 
     history_out = os.path.splitext(args.output)[0] + "_history.json"
     with open(history_out, "w", encoding="utf-8") as f:

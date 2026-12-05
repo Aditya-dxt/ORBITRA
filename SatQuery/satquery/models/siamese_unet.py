@@ -138,7 +138,10 @@ if TORCH_AVAILABLE:
             """Load trained weights from best_siamese_model.pth."""
             if not os.path.isfile(checkpoint_path):
                 raise FileNotFoundError(f"Checkpoint file does not exist: {checkpoint_path}")
-            checkpoint = torch.load(checkpoint_path, map_location=device)
+            try:
+                checkpoint = torch.load(checkpoint_path, map_location=device, weights_only=False)
+            except TypeError:
+                checkpoint = torch.load(checkpoint_path, map_location=device)
             state_dict = checkpoint.get("model_state_dict", checkpoint)
             self.load_state_dict(state_dict)
             self.eval()

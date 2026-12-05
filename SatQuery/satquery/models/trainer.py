@@ -35,15 +35,24 @@ IMAGENET_MEAN = np.array([0.485, 0.456, 0.406], dtype=np.float32).reshape(1, 1, 
 IMAGENET_STD = np.array([0.229, 0.224, 0.225], dtype=np.float32).reshape(1, 1, 3)
 
 
+def compute_confusion_counts(
+    pred_mask: np.ndarray, gt_mask: np.ndarray
+) -> Tuple[int, int, int, int]:
+    """Compute pixel-level (TP, TN, FP, FN) confusion counts for binary segmentation."""
+    pred_bin = pred_mask > 0
+    gt_bin = gt_mask > 0
+    tp = int(np.logical_and(pred_bin, gt_bin).sum())
+    tn = int(np.logical_and(~pred_bin, ~gt_bin).sum())
+    fp = int(np.logical_and(pred_bin, ~gt_bin).sum())
+    fn = int(np.logical_and(~pred_bin, gt_bin).sum())
+    return tp, tn, fp, fn
+
+
 def compute_binary_segmentation_stats(
     pred_mask: np.ndarray, gt_mask: np.ndarray
 ) -> Tuple[int, int, int]:
     """Compute true positives, false positives, false negatives for binary segmentation."""
-    pred_bin = pred_mask > 0
-    gt_bin = gt_mask > 0
-    tp = int(np.logical_and(pred_bin, gt_bin).sum())
-    fp = int(np.logical_and(pred_bin, ~gt_bin).sum())
-    fn = int(np.logical_and(~pred_bin, gt_bin).sum())
+    tp, _, fp, fn = compute_confusion_counts(pred_mask, gt_mask)
     return tp, fp, fn
 
 
@@ -130,9 +139,16 @@ if TORCH_AVAILABLE:
 
         def __getitem__(self, idx: int) -> Tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
             pa, pb, pl = self.triplets[idx]
-            img_a = np.array(Image.open(pa).convert("RGB"))
-            img_b = np.array(Image.open(pb).convert("RGB"))
-            mask = np.array(Image.open(pl).convert("L"))
+            bgr_a = cv2.imread(pa, cv2.IMREAD_COLOR)
+            bgr_b = cv2.imread(pb, cv2.IMREAD_COLOR)
+            mask = cv2.imread(pl, cv2.IMREAD_GRAYSCALE)
+            if bgr_a is None or bgr_b is None or mask is None:
+                img_a = np.array(Image.open(pa).convert("RGB"))
+                img_b = np.array(Image.open(pb).convert("RGB"))
+                mask = np.array(Image.open(pl).convert("L"))
+            else:
+                img_a = cv2.cvtColor(bgr_a, cv2.COLOR_BGR2RGB)
+                img_b = cv2.cvtColor(bgr_b, cv2.COLOR_BGR2RGB)
 
             tw, th = self.target_size
             if (img_a.shape[1], img_a.shape[0]) != (tw, th):
@@ -202,10 +218,16 @@ if TORCH_AVAILABLE:
                 "val_loss": [],
                 "val_iou": [],
                 "val_f1": [],
+                "val_acc": [],
+                "val_precision": [],
+                "val_recall": [],
             }
 
             if resume_path and os.path.isfile(resume_path):
-                ckpt = torch.load(resume_path, map_location=self.device)
+                try:
+                    ckpt = torch.load(resume_path, map_location=self.device, weights_only=False)
+                except TypeError:
+                    ckpt = torch.load(resume_path, map_location=self.device)
                 state_dict = ckpt.get("model_state_dict", ckpt)
                 self.model.load_state_dict(state_dict)
                 print(f"Resumed weights from checkpoint: {resume_path}")
@@ -242,11 +264,22 @@ if TORCH_AVAILABLE:
                 )
 
             pin = self.device.startswith("cuda")
+            persist = num_workers > 0
             train_loader = DataLoader(
-                train_ds, batch_size=batch_size, shuffle=True, num_workers=num_workers, pin_memory=pin
+                train_ds,
+                batch_size=batch_size,
+                shuffle=True,
+                num_workers=num_workers,
+                pin_memory=pin,
+                persistent_workers=persist,
             )
             val_loader = DataLoader(
-                val_ds, batch_size=batch_size, shuffle=False, num_workers=num_workers, pin_memory=pin
+                val_ds,
+                batch_size=batch_size,
+                shuffle=False,
+                num_workers=num_workers,
+                pin_memory=pin,
+                persistent_workers=persist,
             )
 
             scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(self.optimizer, T_max=max(1, epochs))
@@ -260,8 +293,9 @@ if TORCH_AVAILABLE:
                 t0 = time.time()
                 self.model.train()
                 running_loss = 0.0
+                num_batches = max(1, len(train_loader))
 
-                for img_a, img_b, mask in train_loader:
+                for step_idx, (img_a, img_b, mask) in enumerate(train_loader, 1):
                     img_a = img_a.to(self.device, non_blocking=pin)
                     img_b = img_b.to(self.device, non_blocking=pin)
                     mask = mask.to(self.device, non_blocking=pin)
@@ -281,6 +315,12 @@ if TORCH_AVAILABLE:
                         self.optimizer.step()
 
                     running_loss += float(loss.item())
+                    if step_idx % 200 == 0 or step_idx == num_batches:
+                        print(
+                            f"   [Epoch {epoch:02d}] batch {step_idx}/{num_batches} "
+                            f"avg_loss={running_loss / step_idx:.4f}",
+                            flush=True,
+                        )
 
                 scheduler.step()
                 avg_train_loss = running_loss / max(1, len(train_loader))
@@ -291,13 +331,16 @@ if TORCH_AVAILABLE:
                 self.history["val_loss"].append(round(val_metrics["val_loss"], 5))
                 self.history["val_iou"].append(round(val_metrics["val_iou"], 5))
                 self.history["val_f1"].append(round(val_metrics["val_f1"], 5))
+                self.history["val_acc"].append(round(val_metrics["accuracy"], 5))
+                self.history["val_precision"].append(round(val_metrics["precision"], 5))
+                self.history["val_recall"].append(round(val_metrics["recall"], 5))
 
                 elapsed = time.time() - t0
                 print(
                     f"Epoch {epoch:02d}/{epochs:02d} ({elapsed:5.1f}s) | "
                     f"TrainLoss={avg_train_loss:.4f} | ValLoss={val_metrics['val_loss']:.4f} | "
-                    f"ValF1={val_metrics['val_f1']:.4f} | ValIoU={val_metrics['val_iou']:.4f} | "
-                    f"P={val_metrics['precision']:.3f} R={val_metrics['recall']:.3f}"
+                    f"Acc={val_metrics['accuracy']:.4f} | F1={val_metrics['val_f1']:.4f} | "
+                    f"IoU={val_metrics['val_iou']:.4f} | P={val_metrics['precision']:.3f} R={val_metrics['recall']:.3f}"
                 )
 
                 if val_metrics["val_f1"] >= self.best_f1:
@@ -323,10 +366,10 @@ if TORCH_AVAILABLE:
         def evaluate(
             self, val_loader: DataLoader, threshold: float = 0.45, use_amp: bool = False
         ) -> Dict[str, float]:
-            """Evaluate loss, pixel Precision, Recall, F1, and IoU across validation batches."""
+            """Evaluate loss, overall pixel Accuracy, Specificity, Precision, Recall, F1, and IoU."""
             self.model.eval()
             total_loss = 0.0
-            total_tp = total_fp = total_fn = 0
+            total_tp = total_tn = total_fp = total_fn = 0
             pin = self.device.startswith("cuda")
 
             for img_a, img_b, mask in val_loader:
@@ -348,12 +391,16 @@ if TORCH_AVAILABLE:
 
                 pred_bin = (probs >= threshold).astype(np.uint8)
                 gt_bin = (gt_np > 0.5).astype(np.uint8)
-                tp, fp, fn = compute_binary_segmentation_stats(pred_bin, gt_bin)
+                tp, tn, fp, fn = compute_confusion_counts(pred_bin, gt_bin)
                 total_tp += tp
+                total_tn += tn
                 total_fp += fp
                 total_fn += fn
 
             eps = 1e-7
+            total_px = total_tp + total_tn + total_fp + total_fn + eps
+            accuracy = (total_tp + total_tn) / total_px
+            specificity = total_tn / (total_tn + total_fp + eps)
             precision = total_tp / (total_tp + total_fp + eps)
             recall = total_tp / (total_tp + total_fn + eps)
             f1 = (2.0 * precision * recall) / (precision + recall + eps)
@@ -361,8 +408,32 @@ if TORCH_AVAILABLE:
 
             return {
                 "val_loss": total_loss / max(1, len(val_loader)),
+                "accuracy": float(accuracy),
+                "specificity": float(specificity),
                 "precision": float(precision),
                 "recall": float(recall),
                 "val_f1": float(f1),
                 "val_iou": float(iou),
             }
+
+        @torch.no_grad()
+        def evaluate_split(
+            self,
+            split_dirs: Sequence[str],
+            batch_size: int = 8,
+            num_workers: int = 2,
+            patch_size: Tuple[int, int] = (256, 256),
+            threshold: float = 0.45,
+            max_samples: Optional[int] = None,
+        ) -> Dict[str, float]:
+            """Run full evaluation on a held-out directory split (e.g. test/)."""
+            ds = SiamesePairTorchDataset(
+                split_dirs, target_size=patch_size, augment=False, max_samples=max_samples
+            )
+            pin = self.device.startswith("cuda")
+            loader = DataLoader(
+                ds, batch_size=batch_size, shuffle=False, num_workers=num_workers, pin_memory=pin
+            )
+            metrics = self.evaluate(loader, threshold=threshold, use_amp=pin)
+            metrics["num_samples"] = len(ds)
+            return metrics
