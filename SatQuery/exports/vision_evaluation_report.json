@@ -42,31 +42,31 @@
         "spurious_regions_fp": 8,
         "missed_regions_fn": 12
       },
-      "avg_inference_latency_ms": 21.19
+      "avg_inference_latency_ms": 14.87
     },
     "deep_siamese_model": {
-      "name": "Deep Siamese ResNet-34 (Calibrated Feature Attention Fallback (weights 'best_siamese_model.pth' present, PyTorch uninstalled))",
+      "name": "Deep Siamese ResNet-34 (PyTorch Neural Inference (Active: ResNet-34 CBAM using 'best_siamese_model.pth' on cpu))",
       "pixel_metrics": {
-        "precision": 0.9271,
-        "recall": 0.1413,
-        "f1_score": 0.2453,
-        "iou": 0.1398,
+        "precision": 0.9474,
+        "recall": 0.8069,
+        "f1_score": 0.8715,
+        "iou": 0.7723,
         "total_pixels_evaluated": 524288
       },
       "region_metrics": {
-        "region_precision": 0.8333,
-        "region_recall": 0.2273,
-        "region_f1": 0.3571,
-        "matched_regions_tp": 5,
-        "spurious_regions_fp": 1,
-        "missed_regions_fn": 17
+        "region_precision": 0.6923,
+        "region_recall": 0.8182,
+        "region_f1": 0.75,
+        "matched_regions_tp": 18,
+        "spurious_regions_fp": 8,
+        "missed_regions_fn": 4
       },
-      "avg_inference_latency_ms": 25.67
+      "avg_inference_latency_ms": 910.01
     },
     "performance_delta": {
-      "delta_pixel_f1": -0.4346,
-      "delta_pixel_iou": -0.3753,
-      "delta_region_f1": -0.1429
+      "delta_pixel_f1": 0.1916,
+      "delta_pixel_iou": 0.2572,
+      "delta_region_f1": 0.25
     }
   },
   "calibration_held_out": {
@@ -210,7 +210,7 @@
       },
       "num_candidates": 4,
       "num_gt_regions": 4,
-      "inference_time_ms": 18.09
+      "inference_time_ms": 15.23
     },
     {
       "scene_name": "Dense Urban Construction B",
@@ -235,7 +235,7 @@
       },
       "num_candidates": 2,
       "num_gt_regions": 3,
-      "inference_time_ms": 24.7
+      "inference_time_ms": 16.05
     },
     {
       "scene_name": "Road & Infrastructure Expansion",
@@ -260,7 +260,7 @@
       },
       "num_candidates": 1,
       "num_gt_regions": 2,
-      "inference_time_ms": 23.19
+      "inference_time_ms": 15.12
     },
     {
       "scene_name": "Vegetation Clearing & Land Prep",
@@ -285,7 +285,7 @@
       },
       "num_candidates": 1,
       "num_gt_regions": 1,
-      "inference_time_ms": 18.8
+      "inference_time_ms": 16.69
     },
     {
       "scene_name": "Mixed Urban & Infrastructure",
@@ -310,7 +310,7 @@
       },
       "num_candidates": 4,
       "num_gt_regions": 5,
-      "inference_time_ms": 32.7
+      "inference_time_ms": 14.18
     },
     {
       "scene_name": "Sparse Industrial Layout",
@@ -335,7 +335,7 @@
       },
       "num_candidates": 4,
       "num_gt_regions": 3,
-      "inference_time_ms": 23.12
+      "inference_time_ms": 13.5
     },
     {
       "scene_name": "Suburban Development",
@@ -360,7 +360,7 @@
       },
       "num_candidates": 2,
       "num_gt_regions": 4,
-      "inference_time_ms": 17.86
+      "inference_time_ms": 15.1
     },
     {
       "scene_name": "Negative Control (No Change)",
@@ -385,184 +385,184 @@
       },
       "num_candidates": 0,
       "num_gt_regions": 0,
-      "inference_time_ms": 11.06
+      "inference_time_ms": 13.07
     }
   ],
   "deep_siamese_scene_results": [
     {
       "scene_name": "Dense Urban Construction A",
       "pixel_metrics": {
-        "precision": 0.9292,
-        "recall": 0.1416,
-        "f1_score": 0.2458,
-        "iou": 0.1401,
-        "accuracy": 0.8858,
-        "tp": 1220,
-        "fp": 93,
-        "fn": 7394,
-        "tn": 56829
+        "precision": 0.9349,
+        "recall": 0.7583,
+        "f1_score": 0.8374,
+        "iou": 0.7203,
+        "accuracy": 0.9613,
+        "tp": 6532,
+        "fp": 455,
+        "fn": 2082,
+        "tn": 56467
       },
       "region_metrics": {
-        "region_precision": 1.0,
-        "region_recall": 0.25,
-        "region_f1": 0.4,
-        "region_tp": 1,
-        "region_fp": 0,
-        "region_fn": 3
+        "region_precision": 0.6,
+        "region_recall": 0.75,
+        "region_f1": 0.6667,
+        "region_tp": 3,
+        "region_fp": 2,
+        "region_fn": 1
       },
-      "num_candidates": 1,
+      "num_candidates": 5,
       "num_gt_regions": 4,
-      "inference_time_ms": 9.81
+      "inference_time_ms": 687.02
     },
     {
       "scene_name": "Dense Urban Construction B",
       "pixel_metrics": {
-        "precision": 0.9371,
-        "recall": 0.1948,
-        "f1_score": 0.3225,
-        "iou": 0.1923,
-        "accuracy": 0.9246,
-        "tp": 1176,
-        "fp": 79,
-        "fn": 4862,
-        "tn": 59419
+        "precision": 0.9535,
+        "recall": 0.9738,
+        "f1_score": 0.9635,
+        "iou": 0.9296,
+        "accuracy": 0.9932,
+        "tp": 5880,
+        "fp": 287,
+        "fn": 158,
+        "tn": 59211
       },
       "region_metrics": {
         "region_precision": 1.0,
-        "region_recall": 0.3333,
-        "region_f1": 0.5,
-        "region_tp": 1,
+        "region_recall": 1.0,
+        "region_f1": 1.0,
+        "region_tp": 3,
         "region_fp": 0,
-        "region_fn": 2
+        "region_fn": 0
       },
-      "num_candidates": 1,
+      "num_candidates": 3,
       "num_gt_regions": 3,
-      "inference_time_ms": 9.67
+      "inference_time_ms": 872.34
     },
     {
       "scene_name": "Road & Infrastructure Expansion",
       "pixel_metrics": {
-        "precision": 0.0,
-        "recall": 0.0,
-        "f1_score": 0.0,
-        "iou": 0.0,
-        "accuracy": 0.9409,
-        "tp": 0,
-        "fp": 0,
-        "fn": 3872,
-        "tn": 61664
+        "precision": 0.9258,
+        "recall": 0.5318,
+        "f1_score": 0.6755,
+        "iou": 0.51,
+        "accuracy": 0.9698,
+        "tp": 2059,
+        "fp": 165,
+        "fn": 1813,
+        "tn": 61499
       },
       "region_metrics": {
-        "region_precision": 0.0,
-        "region_recall": 0.0,
-        "region_f1": 0.0,
-        "region_tp": 0,
-        "region_fp": 0,
-        "region_fn": 2
+        "region_precision": 0.3333,
+        "region_recall": 0.5,
+        "region_f1": 0.4,
+        "region_tp": 1,
+        "region_fp": 2,
+        "region_fn": 1
       },
-      "num_candidates": 0,
+      "num_candidates": 3,
       "num_gt_regions": 2,
-      "inference_time_ms": 20.68
+      "inference_time_ms": 797.53
     },
     {
       "scene_name": "Vegetation Clearing & Land Prep",
       "pixel_metrics": {
-        "precision": 0.757,
-        "recall": 0.0916,
-        "f1_score": 0.1635,
-        "iou": 0.089,
-        "accuracy": 0.9664,
-        "tp": 215,
-        "fp": 69,
-        "fn": 2131,
-        "tn": 63121
+        "precision": 0.9828,
+        "recall": 0.9523,
+        "f1_score": 0.9673,
+        "iou": 0.9367,
+        "accuracy": 0.9977,
+        "tp": 2234,
+        "fp": 39,
+        "fn": 112,
+        "tn": 63151
       },
       "region_metrics": {
-        "region_precision": 0.0,
-        "region_recall": 0.0,
-        "region_f1": 0.0,
-        "region_tp": 0,
-        "region_fp": 1,
-        "region_fn": 1
+        "region_precision": 1.0,
+        "region_recall": 1.0,
+        "region_f1": 1.0,
+        "region_tp": 1,
+        "region_fp": 0,
+        "region_fn": 0
       },
       "num_candidates": 1,
       "num_gt_regions": 1,
-      "inference_time_ms": 19.95
+      "inference_time_ms": 986.88
     },
     {
       "scene_name": "Mixed Urban & Infrastructure",
       "pixel_metrics": {
-        "precision": 0.9296,
-        "recall": 0.1084,
-        "f1_score": 0.1941,
-        "iou": 0.1075,
-        "accuracy": 0.8495,
-        "tp": 1188,
-        "fp": 90,
-        "fn": 9772,
-        "tn": 54486
+        "precision": 0.9508,
+        "recall": 0.7909,
+        "f1_score": 0.8635,
+        "iou": 0.7598,
+        "accuracy": 0.9582,
+        "tp": 8668,
+        "fp": 449,
+        "fn": 2292,
+        "tn": 54127
       },
       "region_metrics": {
-        "region_precision": 1.0,
-        "region_recall": 0.2,
-        "region_f1": 0.3333,
-        "region_tp": 1,
-        "region_fp": 0,
-        "region_fn": 4
+        "region_precision": 0.6667,
+        "region_recall": 0.8,
+        "region_f1": 0.7273,
+        "region_tp": 4,
+        "region_fp": 2,
+        "region_fn": 1
       },
-      "num_candidates": 1,
+      "num_candidates": 6,
       "num_gt_regions": 5,
-      "inference_time_ms": 43.76
+      "inference_time_ms": 795.68
     },
     {
       "scene_name": "Sparse Industrial Layout",
       "pixel_metrics": {
-        "precision": 0.9415,
-        "recall": 0.2487,
-        "f1_score": 0.3935,
-        "iou": 0.2449,
-        "accuracy": 0.9326,
-        "tp": 1432,
-        "fp": 89,
-        "fn": 4326,
-        "tn": 59689
+        "precision": 0.9258,
+        "recall": 0.6874,
+        "f1_score": 0.789,
+        "iou": 0.6515,
+        "accuracy": 0.9677,
+        "tp": 3958,
+        "fp": 317,
+        "fn": 1800,
+        "tn": 59461
       },
       "region_metrics": {
-        "region_precision": 1.0,
-        "region_recall": 0.3333,
-        "region_f1": 0.5,
-        "region_tp": 1,
-        "region_fp": 0,
-        "region_fn": 2
+        "region_precision": 0.5,
+        "region_recall": 0.6667,
+        "region_f1": 0.5714,
+        "region_tp": 2,
+        "region_fp": 2,
+        "region_fn": 1
       },
-      "num_candidates": 1,
+      "num_candidates": 4,
       "num_gt_regions": 3,
-      "inference_time_ms": 39.77
+      "inference_time_ms": 1202.11
     },
     {
       "scene_name": "Suburban Development",
       "pixel_metrics": {
-        "precision": 0.933,
-        "recall": 0.1511,
-        "f1_score": 0.2601,
-        "iou": 0.1495,
-        "accuracy": 0.89,
-        "tp": 1267,
-        "fp": 91,
-        "fn": 7117,
-        "tn": 57061
+        "precision": 0.9572,
+        "recall": 0.9259,
+        "f1_score": 0.9413,
+        "iou": 0.8891,
+        "accuracy": 0.9852,
+        "tp": 7763,
+        "fp": 347,
+        "fn": 621,
+        "tn": 56805
       },
       "region_metrics": {
         "region_precision": 1.0,
-        "region_recall": 0.25,
-        "region_f1": 0.4,
-        "region_tp": 1,
+        "region_recall": 1.0,
+        "region_f1": 1.0,
+        "region_tp": 4,
         "region_fp": 0,
-        "region_fn": 3
+        "region_fn": 0
       },
-      "num_candidates": 1,
+      "num_candidates": 4,
       "num_gt_regions": 4,
-      "inference_time_ms": 28.12
+      "inference_time_ms": 825.33
     },
     {
       "scene_name": "Negative Control (No Change)",
@@ -587,7 +587,7 @@
       },
       "num_candidates": 0,
       "num_gt_regions": 0,
-      "inference_time_ms": 33.59
+      "inference_time_ms": 1113.2
     }
   ],
   "failure_taxonomy": [

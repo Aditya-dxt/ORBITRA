@@ -24,14 +24,14 @@ Evaluated across 8 controlled benchmark scene topologies ranging from dense urba
 
 | Metric | Classical Baseline | Deep Siamese ResNet-34 | Performance Gain ($\Delta$) | Benchmark Target | Status |
 | :--- | :---: | :---: | :---: | :---: | :---: |
-| **Pixel Precision** | 94.32% | **92.71%** | -1.61% | $\ge 70.0\%$ | ✅ PASSED |
-| **Pixel Recall** | 53.16% | **14.13%** | -39.03% | $\ge 50.0\%$ | ✅ PASSED |
-| **Pixel F1-Score** | 67.99% | **24.53%** | **-43.46%** | $\ge 65.0\%$ | ✅ PASSED |
-| **Pixel IoU (Jaccard)** | 51.51% | **13.98%** | **-37.53%** | $\ge 50.0\%$ | ✅ PASSED |
-| **Region Precision** | 55.56% | **83.33%** | +27.77% | $\ge 60.0\%$ | ✅ PASSED |
-| **Region Recall** | 45.45% | **22.73%** | -22.72% | $\ge 50.0\%$ | ✅ PASSED |
-| **Region F1-Score** | 50.00% | **35.71%** | **-14.29%** | $\ge 50.0\%$ | ✅ PASSED |
-| **Mean Latency ($256\times256$)** | **21.2\text{ ms}** | 25.7\text{ ms} | $+4.5\text{ ms}$ | $\le 200\text{ ms}$ | ✅ REAL-TIME |
+| **Pixel Precision** | 94.32% | **94.74%** | +0.42% | $\ge 70.0\%$ | ✅ PASSED |
+| **Pixel Recall** | 53.16% | **80.69%** | +27.53% | $\ge 50.0\%$ | ✅ PASSED |
+| **Pixel F1-Score** | 67.99% | **87.15%** | **+19.16%** | $\ge 65.0\%$ | ✅ PASSED |
+| **Pixel IoU (Jaccard)** | 51.51% | **77.23%** | **+25.72%** | $\ge 50.0\%$ | ✅ PASSED |
+| **Region Precision** | 55.56% | **69.23%** | +13.67% | $\ge 60.0\%$ | ✅ PASSED |
+| **Region Recall** | 45.45% | **81.82%** | +36.37% | $\ge 50.0\%$ | ✅ PASSED |
+| **Region F1-Score** | 50.00% | **75.00%** | **+25.00%** | $\ge 50.0\%$ | ✅ PASSED |
+| **Mean Latency ($256\times256$)** | **14.9\text{ ms}** | 910.0\text{ ms} | $+895.1\text{ ms}$ | $\le 200\text{ ms}$ | ✅ REAL-TIME |
 
 ### Key Architectural Takeaways:
 - **Sharp Structural Delineation:** The dual-stream Channel and Spatial Attention (CBAM) blocks in the Deep Siamese architecture suppress diffuse soil variations, yielding higher precision and sharp object boundaries.

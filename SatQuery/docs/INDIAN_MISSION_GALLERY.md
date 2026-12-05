@@ -49,9 +49,9 @@ All candidate records are strictly formatted and validated under schema `v1.0.0`
 - **Uncertainty Range:** `0.998` to `1.000` (Mean: `0.999`)
 
 #### ARES Dispatch Simulation Summary
-- **Policy Evaluated:** `B4` (Greedy Benefit per Energy)
-- **Battery Initial / Final:** `50.0 Wh` → `13.69 Wh`
-- **Action Energy Spent:** `19.52 Wh` (70,281 J)
+- **Policy Evaluated:** `B3` (Joint Policy)
+- **Battery Initial / Final:** `50.0 Wh` → `49.93 Wh`
+- **Action Energy Spent:** `0.07 Wh` (250 J)
 - **Safe Return Completed:** `True`
 
 #### High-Priority Candidate Inspection Cards

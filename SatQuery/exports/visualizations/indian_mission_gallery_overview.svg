@@ -28,7 +28,7 @@
   <text x="64" y="332" font-family="system-ui, sans-serif" font-size="12" fill="#94a3b8">Confidence: <tspan fill="#f8fafc">avg 0.492</tspan> | Uncertainty: <tspan fill="#f8fafc">avg 0.999</tspan></text>
   <text x="64" y="352" font-family="system-ui, sans-serif" font-size="12" fill="#94a3b8">Max Transit: <tspan fill="#f8fafc">4776.0 m</tspan> | Reg Shift: <tspan fill="#f8fafc">dx=0.12px</tspan></text>
   <rect x="64" y="364" width="450" height="24" fill="#0f172a" rx="4" />
-  <text x="74" y="380" font-family="system-ui, sans-serif" font-size="11" fill="#34d399">ARES Simulation (B4): 3 inspected | Safe Return: True</text>
+  <text x="74" y="380" font-family="system-ui, sans-serif" font-size="11" fill="#34d399">ARES Simulation (B3): 5 inspected | Safe Return: True</text>
   <!-- Card 2: delhi_ncr -->
   <rect x="562" y="180" width="498" height="220" fill="#1e293b" stroke="#334155" stroke-width="1.5" rx="10" />
   <circle cx="586" cy="208" r="8" fill="#38bdf8" />
