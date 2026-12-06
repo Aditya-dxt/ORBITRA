@@ -232,6 +232,37 @@ class TestOrbitraWebServer(unittest.TestCase):
         err = json.loads(err_body.decode("utf-8"))
         self.assertEqual(err["status"], "error")
 
+    def test_two_stage_live_compute_routing(self):
+        """Stage-1 baseline scan -> ARES routing -> selective Stage-2 Hybrid VHR on escalated crops."""
+        analyzer = SatQueryUploadAnalyzer(device="cpu")
+        models = analyzer.get_available_models()
+        self.assertIn("two_stage_routing", models["models"])
+
+        # 384x384 scene with one clear change box and uniform background
+        t1, t2 = _synthetic_t1_t2_pair(384, 384)
+        # B2 with low battery (1.5 Wh) forces flight-infeasible boxes to STRONGER_MODEL
+        payload = {
+            "pre_image": _make_png_data_url(t1),
+            "post_image": _make_png_data_url(t2),
+            "zone_name": "Two-Stage Routing Verification",
+            "model": "two_stage_routing",
+            "threshold": 0.35,
+            "min_pixel_area": 10,
+            "policy": "B2",
+            "battery_wh": 1.5,
+            "gsd_meters": 0.5,
+        }
+        code, _, out_body = _dispatch_http(analyzer, "POST", "/api/analyze", payload)
+        self.assertEqual(code, 200)
+        out = json.loads(out_body.decode("utf-8"))
+        self.assertEqual(out["status"], "ok")
+        meta = out["meta"]
+        self.assertTrue(meta["two_stage_routing"])
+        self.assertEqual(meta["model_resolved"], "two_stage_routing")
+        self.assertGreaterEqual(meta["stage1_candidate_count"], 1)
+        self.assertGreaterEqual(meta["stage2_escalated_count"], 1)
+        self.assertLess(meta["compute_pixel_pct"], 100.0)
+
 
 if __name__ == "__main__":
     unittest.main()

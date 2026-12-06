@@ -337,6 +337,7 @@
                   <label style="display: block; font-size: 10px; color: #94a3b8; margin-bottom: 2px;">Model</label>
                   <select id="map-model" class="map-ctrl-input">
                     <option value="hybrid_enhanced" selected>Enhanced Hybrid (VHR + Veh/Bld)</option>
+                    <option value="two_stage_routing">Two-Stage Compute Routing (Fast -&gt; VHR)</option>
                     <option value="finetuned_vhr">Fine-Tuned VHR Only</option>
                     <option value="deep_siamese">Building ResNet34</option>
                     <option value="baseline">Baseline</option>
@@ -703,6 +704,7 @@
           <label for="up-model">Detection Model</label>
           <select id="up-model">
             <option value="hybrid_enhanced" selected>Enhanced Hybrid (VHR + Building &amp; Vehicle)</option>
+            <option value="two_stage_routing">Two-Stage Compute Routing (Fast Scan -&gt; VHR)</option>
             <option value="finetuned_vhr">Fine-Tuned VHR Siamese (CDD_Real)</option>
             <option value="deep_siamese">Siamese ResNet34-UNet (Building)</option>
             <option value="baseline">Differential Baseline (No GPU Needed)</option>
@@ -6748,7 +6750,10 @@
       const meta = data.meta || {};
       const rep = data.ares_report || {};
       const shape = meta.processed_shape || [512, 512];
-      metaPill.textContent = `${meta.model_resolved || 'model'} | ${shape[0]}x${shape[1]} px | ${meta.candidate_count || 0} changes (${meta.changed_area_pct || 0}% area) | shift (${(meta.alignment_shift_px || [0,0]).join(', ')}) px`;
+      const routingSuffix = meta.two_stage_routing
+        ? ` | Stage1:${meta.stage1_candidate_count || 0}->Stage2:${meta.stage2_escalated_count || 0} crops (${meta.stage2_rejected_count || 0} FP pruned, ${meta.compute_pixel_pct || 0}% px)`
+        : '';
+      metaPill.textContent = `${meta.model_resolved || 'model'} | ${shape[0]}x${shape[1]} px | ${meta.candidate_count || 0} changes (${meta.changed_area_pct || 0}% area) | shift (${(meta.alignment_shift_px || [0,0]).join(', ')}) px${routingSuffix}`;
 
       if (rep.policy_id) {
         aresPill.textContent = `ARES ${rep.policy_id}: ${rep.candidates_inspected || 0} inspected, ${rep.candidates_deferred || 0} deferred | Final Batt: ${Number(rep.final_battery_wh || 0).toFixed(2)}/${Number(rep.initial_battery_wh || 0).toFixed(2)} Wh | Safe Return: ${rep.safe_return_completed ? 'YES' : 'NO'}`;

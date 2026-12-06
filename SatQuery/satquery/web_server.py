@@ -146,6 +146,11 @@ class SatQueryUploadAnalyzer:
                     "path": str(self.CHECKPOINT_PATHS["finetuned_vhr"]) if vhr_exists else None,
                     "label": "Enhanced Hybrid (VHR Neural + Building & Vehicle Detector)",
                 },
+                "two_stage_routing": {
+                    "available": True,
+                    "path": str(self.CHECKPOINT_PATHS["finetuned_vhr"]) if vhr_exists else None,
+                    "label": "Two-Stage Live Compute Routing (Fast Scan -> Selective Hybrid VHR)",
+                },
                 "finetuned_vhr": {
                     "available": vhr_exists,
                     "path": str(self.CHECKPOINT_PATHS["finetuned_vhr"]),
@@ -169,6 +174,10 @@ class SatQueryUploadAnalyzer:
         choice = (model_choice or "auto").strip().lower()
         vhr_path = self.CHECKPOINT_PATHS["finetuned_vhr"]
         deep_path = self.CHECKPOINT_PATHS["deep_siamese"]
+
+        if choice in ("two_stage_routing", "two_stage", "adaptive_two_stage"):
+            ckpt = str(vhr_path) if vhr_path.exists() else (str(deep_path) if deep_path.exists() else None)
+            return "two_stage_routing", ckpt, "two_stage_routing"
 
         if choice in ("auto", "hybrid_enhanced", "hybrid"):
             if vhr_path.exists():
@@ -210,6 +219,217 @@ class SatQueryUploadAnalyzer:
             detector.threshold = float(threshold)
             detector.min_contour_area = int(min_pixel_area)
         return detector
+
+    def _build_hybrid_detector(
+        self,
+        checkpoint_path: Optional[str],
+        threshold: float,
+        min_pixel_area: int,
+    ) -> HybridEnhancedChangeDetector:
+        """Constructs the calibrated dual-checkpoint HybridEnhancedChangeDetector."""
+        deep_det = (
+            self._get_cached_detector(
+                checkpoint_path=checkpoint_path,
+                threshold=threshold,
+                min_pixel_area=min_pixel_area,
+            )
+            if checkpoint_path is not None
+            else None
+        )
+        base_ckpt = self.CHECKPOINT_PATHS.get("deep_siamese")
+        base_ckpt_str = (
+            str(base_ckpt)
+            if base_ckpt is not None and base_ckpt.exists() and str(base_ckpt) != checkpoint_path
+            else None
+        )
+        base_det = (
+            self._get_cached_detector(
+                checkpoint_path=base_ckpt_str,
+                threshold=threshold,
+                min_pixel_area=min_pixel_area,
+            )
+            if base_ckpt_str is not None
+            else None
+        )
+        return HybridEnhancedChangeDetector(
+            checkpoint_path=checkpoint_path,
+            threshold=threshold,
+            min_contour_area=min_pixel_area,
+            device=self.device,
+            deep_detector=deep_det,
+            base_checkpoint_path=base_ckpt_str,
+            base_detector=base_det,
+            calibrate_weights=True,
+        )
+
+    def _run_two_stage_live_routing(
+        self,
+        img_pre: np.ndarray,
+        img_post: np.ndarray,
+        geo: MissionGeoreferencer,
+        pair_id: str,
+        checkpoint_path: Optional[str],
+        threshold: float,
+        min_pixel_area: int,
+        effective_gsd: float,
+        policy_id: str,
+        battery_wh: float,
+        allow_human_review: bool,
+    ) -> Tuple[
+        List[Dict[str, Any]],
+        np.ndarray,
+        np.ndarray,
+        Dict[str, Dict[str, Any]],
+        Dict[str, Any],
+        List[Dict[str, Any]],
+        Dict[str, Any],
+    ]:
+        """Stage 1 cheap scan -> ARES routing -> Stage 2 Hybrid VHR on escalated crops."""
+        proc_h, proc_w = img_pre.shape[:2]
+        stage1_thresh = max(0.20, min(0.35, float(threshold) * 0.72))
+
+        with self._lock:
+            stage1_pipeline = SatQueryPipeline(
+                threshold=stage1_thresh,
+                min_pixel_area=min_pixel_area,
+                georeferencer=geo,
+                model_type="baseline",
+            )
+            s1_res = stage1_pipeline.process_pair(img_pre, img_post, image_pair_id=pair_id)
+
+        s1_cands: List[Dict[str, Any]] = s1_res["candidate_dicts"]
+        heatmap = np.clip(s1_res["heatmap"].astype(np.float32), 0.0, 1.0)
+        binary_mask = s1_res["binary_mask"].astype(np.uint8)
+        if heatmap.shape[:2] != (proc_h, proc_w):
+            heatmap = cv2.resize(heatmap, (proc_w, proc_h), interpolation=cv2.INTER_LINEAR)
+        if binary_mask.shape[:2] != (proc_h, proc_w):
+            binary_mask = cv2.resize(binary_mask, (proc_w, proc_h), interpolation=cv2.INTER_NEAREST)
+
+        # Stage-1 ARES policy planning determines which targets escalate to STRONGER_MODEL
+        ares_map, ares_report, ledger_records = self._run_ares_simulation(
+            candidate_dicts=s1_cands,
+            policy_id=policy_id,
+            battery_wh=float(battery_wh),
+            allow_human_review=bool(allow_human_review),
+        )
+
+        with self._lock:
+            stage2_detector = self._build_hybrid_detector(
+                checkpoint_path=checkpoint_path,
+                threshold=threshold,
+                min_pixel_area=min_pixel_area,
+            )
+
+        escalated_mask = np.zeros((proc_h, proc_w), dtype=bool)
+        escalated_count = 0
+        confirmed_count = 0
+        rejected_count = 0
+        kept_candidates: List[Dict[str, Any]] = []
+        rejected_ids = set()
+
+        for cand in s1_cands:
+            cid = cand["candidate_id"]
+            ares_info = ares_map.get(cid, {})
+            if ares_info.get("ares_recommendation") != "STRONGER_MODEL":
+                kept_candidates.append(cand)
+                continue
+
+            escalated_count += 1
+            bx0, by0, bx1, by1 = [int(v) for v in cand["region"]["bbox_pixels"]]
+            bx0 = max(0, min(proc_w - 1, bx0))
+            bx1 = max(bx0 + 1, min(proc_w, bx1))
+            by0 = max(0, min(proc_h - 1, by0))
+            by1 = max(by0 + 1, min(proc_h, by1))
+
+            # Provide spatial context (>= 96x96 px) around escalated bbox for U-Net receptive field
+            bw, bh = bx1 - bx0, by1 - by0
+            pad_x = max(48, (96 - bw) // 2 + 16, bw // 2)
+            pad_y = max(48, (96 - bh) // 2 + 16, bh // 2)
+            cx0 = max(0, bx0 - pad_x)
+            cx1 = min(proc_w, bx1 + pad_x)
+            cy0 = max(0, by0 - pad_y)
+            cy1 = min(proc_h, by1 + pad_y)
+
+            pre_crop = img_pre[cy0:cy1, cx0:cx1]
+            post_crop = img_post[cy0:cy1, cx0:cx1]
+            with self._lock:
+                crop_hm, crop_bm = stage2_detector.detect_changes(pre_crop, post_crop)
+
+            escalated_mask[cy0:cy1, cx0:cx1] = True
+            rx0, ry0 = bx0 - cx0, by0 - cy0
+            rx1, ry1 = bx1 - cx0, by1 - cy0
+            sub_hm = crop_hm[ry0:ry1, rx0:rx1]
+            sub_bm = crop_bm[ry0:ry1, rx0:rx1]
+
+            heatmap[by0:by1, bx0:bx1] = sub_hm
+            binary_mask[by0:by1, bx0:bx1] = sub_bm
+
+            active_px = int(np.count_nonzero(sub_bm))
+            max_prob = float(sub_hm.max()) if sub_hm.size > 0 else 0.0
+            if active_px == 0 and max_prob < threshold:
+                rejected_count += 1
+                rejected_ids.add(cid)
+                binary_mask[by0:by1, bx0:bx1] = 0
+                continue
+
+            confirmed_count += 1
+            raw_score = float(np.mean(sub_hm[sub_bm > 0])) if active_px > 0 else max_prob
+            new_conf, new_unc = stage1_pipeline.calibrator.calibrate_candidate(raw_score)
+            new_cls, _ = stage1_pipeline.classifier.classify_patch(
+                img_pre[by0:by1, bx0:bx1],
+                img_post[by0:by1, bx0:bx1],
+                gsd_meters=effective_gsd,
+            )
+            prev_conf = float(cand["confidence"])
+            prev_unc = float(cand["uncertainty"])
+            cand["confidence"] = new_conf
+            cand["uncertainty"] = new_unc
+            cand["predicted_change"] = new_cls
+            prev_reason = str(ares_info.get("ares_reason", ""))
+            ares_info["ares_reason"] = (
+                f"[Stage-2 Hybrid VHR Confirmed: p {prev_conf:.2f}->{new_conf:.2f}, "
+                f"u {prev_unc:.2f}->{new_unc:.2f}] {prev_reason}"
+            ).strip()
+            kept_candidates.append(cand)
+
+        for rec in ledger_records:
+            cid_rec = rec.get("candidate_id")
+            if cid_rec in rejected_ids:
+                rec["reason"] = (
+                    f"[Stage-2 Hybrid VHR Rejected Stage-1 False Positive] "
+                    f"{rec.get('reason', '')}"
+                ).strip()
+            elif cid_rec in ares_map and cid_rec not in rejected_ids:
+                if ares_map[cid_rec].get("ares_recommendation") == "STRONGER_MODEL":
+                    rec["reason"] = ares_map[cid_rec]["ares_reason"]
+
+        compute_pct = round(
+            100.0 * float(np.count_nonzero(escalated_mask)) / float(max(1, proc_h * proc_w)),
+            1,
+        )
+        routing_meta = {
+            "model_mode": "two_stage_routing",
+            "execution_description": (
+                f"Two-Stage Live Compute Routing (Stage-1 Baseline: {len(s1_cands)} boxes -> "
+                f"Stage-2 Hybrid VHR on {escalated_count} ARES-escalated crops, "
+                f"{confirmed_count} confirmed, {rejected_count} rejected · {compute_pct}% pixels)"
+            ),
+            "two_stage_routing": True,
+            "stage1_candidate_count": len(s1_cands),
+            "stage2_escalated_count": escalated_count,
+            "stage2_confirmed_count": confirmed_count,
+            "stage2_rejected_count": rejected_count,
+            "compute_pixel_pct": compute_pct,
+        }
+        return (
+            kept_candidates,
+            heatmap,
+            binary_mask,
+            ares_map,
+            ares_report,
+            ledger_records,
+            routing_meta,
+        )
 
     def _run_ares_simulation(
         self,
@@ -484,68 +704,75 @@ class SatQueryUploadAnalyzer:
         )
 
         pair_id = f"sq_custom_{datetime.now(timezone.utc).strftime('%Y%m%d_%H%M%S')}"
+        routing_meta: Optional[Dict[str, Any]] = None
 
-        with self._lock:
-            detector = None
-            if model_type == "hybrid_enhanced":
-                deep_det = (
-                    self._get_cached_detector(
+        if model_type == "two_stage_routing":
+            (
+                candidate_dicts,
+                heatmap,
+                binary_mask,
+                ares_map,
+                ares_report,
+                ledger_records,
+                routing_meta,
+            ) = self._run_two_stage_live_routing(
+                img_pre=img_pre,
+                img_post=img_post,
+                geo=geo,
+                pair_id=pair_id,
+                checkpoint_path=checkpoint_path,
+                threshold=threshold,
+                min_pixel_area=min_pixel_area,
+                effective_gsd=effective_gsd,
+                policy_id=policy_id,
+                battery_wh=battery_wh,
+                allow_human_review=allow_human_review,
+            )
+            result = {
+                "model_mode": routing_meta["model_mode"],
+                "execution_description": routing_meta["execution_description"],
+            }
+        else:
+            with self._lock:
+                detector = None
+                if model_type == "hybrid_enhanced":
+                    detector = self._build_hybrid_detector(
                         checkpoint_path=checkpoint_path,
                         threshold=threshold,
                         min_pixel_area=min_pixel_area,
                     )
-                    if checkpoint_path is not None
-                    else None
-                )
-                base_ckpt = self.CHECKPOINT_PATHS.get("deep_siamese")
-                base_ckpt_str = (
-                    str(base_ckpt)
-                    if base_ckpt is not None and base_ckpt.exists() and str(base_ckpt) != checkpoint_path
-                    else None
-                )
-                base_det = (
-                    self._get_cached_detector(
-                        checkpoint_path=base_ckpt_str,
+                elif model_type == "deep_siamese" and checkpoint_path is not None:
+                    detector = self._get_cached_detector(
+                        checkpoint_path=checkpoint_path,
                         threshold=threshold,
                         min_pixel_area=min_pixel_area,
                     )
-                    if base_ckpt_str is not None
-                    else None
-                )
-                detector = HybridEnhancedChangeDetector(
-                    checkpoint_path=checkpoint_path,
-                    threshold=threshold,
-                    min_contour_area=min_pixel_area,
-                    device=self.device,
-                    deep_detector=deep_det,
-                    base_checkpoint_path=base_ckpt_str,
-                    base_detector=base_det,
-                    calibrate_weights=True,
-                )
-            elif model_type == "deep_siamese" and checkpoint_path is not None:
-                detector = self._get_cached_detector(
-                    checkpoint_path=checkpoint_path,
+
+                pipeline = SatQueryPipeline(
                     threshold=threshold,
                     min_pixel_area=min_pixel_area,
+                    georeferencer=geo,
+                    model_type=model_type,
+                    checkpoint_path=checkpoint_path,
+                    detector=detector,
                 )
+                result = pipeline.process_pair(img_pre, img_post, image_pair_id=pair_id)
 
-            pipeline = SatQueryPipeline(
-                threshold=threshold,
-                min_pixel_area=min_pixel_area,
-                georeferencer=geo,
-                model_type=model_type,
-                checkpoint_path=checkpoint_path,
-                detector=detector,
+            candidate_dicts = result["candidate_dicts"]
+            heatmap = np.clip(result["heatmap"].astype(np.float32), 0.0, 1.0)
+            binary_mask = result["binary_mask"].astype(np.uint8)
+            if heatmap.shape[:2] != (proc_h, proc_w):
+                heatmap = cv2.resize(heatmap, (proc_w, proc_h), interpolation=cv2.INTER_LINEAR)
+            if binary_mask.shape[:2] != (proc_h, proc_w):
+                binary_mask = cv2.resize(binary_mask, (proc_w, proc_h), interpolation=cv2.INTER_NEAREST)
+
+            # Run ARES autonomous verification planning on extracted candidates
+            ares_map, ares_report, ledger_records = self._run_ares_simulation(
+                candidate_dicts=candidate_dicts,
+                policy_id=policy_id,
+                battery_wh=float(battery_wh),
+                allow_human_review=bool(allow_human_review),
             )
-            result = pipeline.process_pair(img_pre, img_post, image_pair_id=pair_id)
-
-        candidate_dicts: List[Dict[str, Any]] = result["candidate_dicts"]
-        heatmap = np.clip(result["heatmap"].astype(np.float32), 0.0, 1.0)
-        binary_mask = result["binary_mask"].astype(np.uint8)
-        if heatmap.shape[:2] != (proc_h, proc_w):
-            heatmap = cv2.resize(heatmap, (proc_w, proc_h), interpolation=cv2.INTER_LINEAR)
-        if binary_mask.shape[:2] != (proc_h, proc_w):
-            binary_mask = cv2.resize(binary_mask, (proc_w, proc_h), interpolation=cv2.INTER_NEAREST)
 
         # Render Magma heatmap RGB
         heatmap_u8 = (heatmap * 255.0).astype(np.uint8)
@@ -556,14 +783,6 @@ class SatQueryUploadAnalyzer:
         mask_bool = binary_mask > 0
         mask_rgb = (img_post.astype(np.float32) * 0.28).astype(np.uint8)
         mask_rgb[mask_bool] = np.array([56, 189, 248], dtype=np.uint8)
-
-        # Run ARES autonomous verification planning on extracted candidates
-        ares_map, ares_report, ledger_records = self._run_ares_simulation(
-            candidate_dicts=candidate_dicts,
-            policy_id=policy_id,
-            battery_wh=float(battery_wh),
-            allow_human_review=bool(allow_human_review),
-        )
 
         dashboard_candidates: List[Dict[str, Any]] = []
         for c in candidate_dicts:
@@ -726,6 +945,8 @@ class SatQueryUploadAnalyzer:
                 100.0 * float(np.count_nonzero(mask_bool)) / float(proc_h * proc_w), 2
             ),
         }
+        if routing_meta:
+            meta_obj.update(routing_meta)
         if extra_meta:
             meta_obj.update(extra_meta)
 
