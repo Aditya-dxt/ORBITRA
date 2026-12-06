@@ -104,7 +104,15 @@ class SemanticChangeClassifier:
         yellow_gain = max(0.0, yellow_ratio - yellow_pre_ratio)
 
         mean_bright_post = float(np.mean(post_f))
-        is_bright_roof = mean_bright_post >= 0.54 and exg_post < 0.04
+        ch, cw = post_f.shape[:2]
+        y0, y1 = max(0, ch // 4), min(ch, max(ch // 4 + 1, (3 * ch) // 4))
+        x0, x1 = max(0, cw // 4), min(cw, max(cw // 4 + 1, (3 * cw) // 4))
+        core_post = post_f[y0:y1, x0:x1]
+        exg_post_core = float(np.mean(2.0 * core_post[:, :, 1] - core_post[:, :, 0] - core_post[:, :, 2]))
+        core_bright_post = float(np.mean(core_post))
+        is_bright_roof = (mean_bright_post >= 0.54 and exg_post < 0.04) or (
+            core_bright_post >= 0.58 and exg_post_core < 0.04
+        )
 
         scores = {
             "urban_building_construction": 0.0,
@@ -131,11 +139,11 @@ class SemanticChangeClassifier:
 
         # Building / roof structure evidence: geometric roofing or bright concrete/metal replacement over grass
         is_building_scale = (area_m2 is None) or (area_m2 >= 55.0)
-        if is_building_scale and aspect_ratio < 3.2 and edge_density >= 0.095 and exg_post < 0.06:
-            roof_bonus = 0.14 if is_bright_roof else 0.0
-            scores["urban_building_construction"] += 0.78 + min(edge_density, 0.32) + roof_bonus
-        elif is_building_scale and is_bright_roof and brightness_delta >= 0.12 and aspect_ratio < 3.2:
-            scores["urban_building_construction"] += 0.80
+        if is_building_scale and aspect_ratio < 3.2 and edge_density >= 0.095 and (exg_post < 0.06 or is_bright_roof):
+            roof_bonus = 0.18 if is_bright_roof else 0.0
+            scores["urban_building_construction"] += 0.80 + min(edge_density, 0.32) + roof_bonus
+        elif is_building_scale and is_bright_roof and brightness_delta >= 0.10 and aspect_ratio < 3.2:
+            scores["urban_building_construction"] += 0.85
         elif is_building_scale and brightness_delta >= 0.16 and edge_density >= 0.07 and exg_post < 0.06 and abs(green_gain) < 0.08:
             scores["urban_building_construction"] += 0.58
 

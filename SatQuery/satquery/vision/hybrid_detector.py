@@ -215,21 +215,24 @@ class HybridEnhancedChangeDetector:
     def _compute_valid_tile_mask(
         img_pre: np.ndarray, img_post: np.ndarray
     ) -> np.ndarray:
-        """Suppresses large uniform missing-tile grey/black/white blocks (>=250 px)."""
-        valid = np.ones(img_pre.shape[:2], dtype=np.float32)
+        """Suppresses large uniform missing-tile grey/black/white blocks (>=250 px) plus border halo."""
+        nodata_mask = np.zeros(img_pre.shape[:2], dtype=np.uint8)
         for img in (img_pre, img_post):
             arr = img.astype(np.float32)
             gray = cv2.cvtColor(img, cv2.COLOR_RGB2GRAY).astype(np.float32)
-            mean_g = cv2.blur(gray, (7, 7))
-            sq_g = cv2.blur(gray ** 2, (7, 7))
+            mean_g = cv2.blur(gray, (5, 5))
+            sq_g = cv2.blur(gray ** 2, (5, 5))
             local_std = np.sqrt(np.clip(sq_g - mean_g ** 2, 0.0, None))
             chroma_span = np.max(arr, axis=2) - np.min(arr, axis=2)
             flat_neutral = ((local_std < 0.8) & (chroma_span <= 4.0)).astype(np.uint8)
             n_lbl, lbls, stats, _ = cv2.connectedComponentsWithStats(flat_neutral, connectivity=8)
             for idx in range(1, n_lbl):
                 if stats[idx, cv2.CC_STAT_AREA] >= 250:
-                    valid[lbls == idx] = 0.0
-        return valid
+                    nodata_mask[lbls == idx] = 1
+        if np.any(nodata_mask):
+            # Expand slightly so the Sobel gradient halo at the missing-tile border is also masked
+            nodata_mask = cv2.dilate(nodata_mask, np.ones((7, 7), dtype=np.uint8))
+        return (1 - nodata_mask).astype(np.float32)
 
     @staticmethod
     def _compute_vehicle_rescue_map(
@@ -331,9 +334,9 @@ class HybridEnhancedChangeDetector:
 
         binary_raw = (heatmap >= self.threshold).astype(np.uint8) * 255
 
-        # Morphological filtering separates adjacent roofs/vehicles cleanly
+        # Morphological filtering: preserve thin vehicles when min_contour_area <= 15
         k_close = cv2.getStructuringElement(cv2.MORPH_RECT, (3, 3))
-        if self.min_contour_area < 12:
+        if self.min_contour_area <= 15:
             cleaned = cv2.morphologyEx(binary_raw, cv2.MORPH_CLOSE, k_close)
         else:
             k_open = cv2.getStructuringElement(cv2.MORPH_RECT, (3, 3))
