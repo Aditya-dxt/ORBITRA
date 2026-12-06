@@ -91,17 +91,40 @@ class SemanticChangeClassifier:
         sat_pre = hsv_pre[:, :, 1].astype(np.float32) / 255.0
         sat_delta = abs(float(np.mean(sat_post)) - float(np.mean(sat_pre)))
 
-        # OpenCV Hue range is 0..179; vibrant yellow/amber buses require strong saturation & brightness
+        # OpenCV Hue range is 0..179; yellow/amber buses satisfy R + 18 >= G (unlike foliage)
+        post_i = patch_post_proc.astype(np.int16)
+        pre_i = patch_pre_proc.astype(np.int16)
         hue_post = hsv_post[:, :, 0]
         val_post = hsv_post[:, :, 2]
-        yellow_mask = (hue_post >= 15) & (hue_post <= 33) & (hsv_post[:, :, 1] >= 115) & (val_post >= 135)
+        yellow_mask = (
+            (hue_post >= 14)
+            & (hue_post <= 33)
+            & (hsv_post[:, :, 1] >= 105)
+            & (val_post >= 125)
+            & ((post_i[:, :, 0] + 18) >= post_i[:, :, 1])
+        )
         yellow_ratio = float(np.mean(yellow_mask))
 
         hue_pre = hsv_pre[:, :, 0]
         val_pre = hsv_pre[:, :, 2]
-        yellow_pre_mask = (hue_pre >= 15) & (hue_pre <= 33) & (hsv_pre[:, :, 1] >= 115) & (val_pre >= 135)
+        yellow_pre_mask = (
+            (hue_pre >= 14)
+            & (hue_pre <= 33)
+            & (hsv_pre[:, :, 1] >= 105)
+            & (val_pre >= 125)
+            & ((pre_i[:, :, 0] + 18) >= pre_i[:, :, 1])
+        )
         yellow_pre_ratio = float(np.mean(yellow_pre_mask))
         yellow_gain = max(0.0, yellow_ratio - yellow_pre_ratio)
+
+        # True green foliage ratio vs built-up / structural surface in T2
+        green_foliage_mask = (
+            (hue_post >= 34)
+            & (hue_post <= 88)
+            & (hsv_post[:, :, 1] >= 45)
+            & (post_i[:, :, 1] > (post_i[:, :, 0] + 6))
+        )
+        green_foliage_ratio = float(np.mean(green_foliage_mask))
 
         mean_bright_post = float(np.mean(post_f))
         ch, cw = post_f.shape[:2]
@@ -113,6 +136,7 @@ class SemanticChangeClassifier:
         is_bright_roof = (mean_bright_post >= 0.54 and exg_post < 0.04) or (
             core_bright_post >= 0.58 and exg_post_core < 0.04
         )
+        is_predominantly_foliage_t2 = green_foliage_ratio > 0.55
 
         scores = {
             "urban_building_construction": 0.0,
@@ -122,42 +146,40 @@ class SemanticChangeClassifier:
             "natural_variation": 0.12,
         }
 
-        # Vehicle evidence: compact footprint OR new vibrant yellow/amber bus cluster appearing in T2
+        # Vehicle evidence: compact footprint OR new vibrant yellow/amber bus(es) of any fleet size appearing in T2
         is_vehicle_scale = (area_m2 is not None and 2.5 <= area_m2 <= 85.0) or (
             area_m2 is None and max(orig_h, orig_w) <= 24
         )
-        is_bus_cluster_scale = (area_m2 is None) or (area_m2 <= 2800.0)
         has_grass_shift = (exg_post > 0.06) or (exg_pre > 0.06) or (abs(green_gain) > 0.07) or (abs(green_loss) > 0.09)
 
-        if is_bus_cluster_scale and (
-            yellow_gain >= 0.045
-            or (yellow_ratio >= 0.12 and yellow_ratio > yellow_pre_ratio * 1.35)
-        ):
-            scores["vehicle_change"] += 0.94 + min(yellow_gain * 1.2, 0.35)
+        if yellow_gain >= 0.045 or (yellow_ratio >= 0.10 and yellow_ratio > yellow_pre_ratio * 1.35):
+            scores["vehicle_change"] += 0.96 + min(yellow_gain * 1.4, 0.40)
         elif is_vehicle_scale and aspect_ratio < 3.0 and not has_grass_shift and edge_density >= 0.10 and (sat_delta >= 0.07 or brightness_delta >= 0.12):
             scores["vehicle_change"] += 0.74 + min(edge_density, 0.25)
 
-        # Building / roof structure evidence: geometric roofing or bright concrete/metal replacement over grass
+        # Building / roof structure evidence in Present T2 (diagonal wings may include corner grass, so check edge_post & foliage ratio)
         is_building_scale = (area_m2 is None) or (area_m2 >= 55.0)
-        if is_building_scale and aspect_ratio < 3.2 and edge_density >= 0.095 and (exg_post < 0.06 or is_bright_roof):
-            roof_bonus = 0.18 if is_bright_roof else 0.0
-            scores["urban_building_construction"] += 0.80 + min(edge_density, 0.32) + roof_bonus
+        has_t2_structure = edge_post >= 0.085 or (is_bright_roof and edge_density >= 0.05)
+        if is_building_scale and aspect_ratio < 3.4 and has_t2_structure and (not is_predominantly_foliage_t2 or is_bright_roof):
+            roof_bonus = 0.20 if is_bright_roof else 0.0
+            edge_gain_bonus = 0.12 if edge_post >= edge_pre else 0.0
+            scores["urban_building_construction"] += 0.80 + min(edge_post, 0.30) + roof_bonus + edge_gain_bonus
         elif is_building_scale and is_bright_roof and brightness_delta >= 0.10 and aspect_ratio < 3.2:
             scores["urban_building_construction"] += 0.85
-        elif is_building_scale and brightness_delta >= 0.16 and edge_density >= 0.07 and exg_post < 0.06 and abs(green_gain) < 0.08:
+        elif is_building_scale and brightness_delta >= 0.16 and edge_post >= 0.065 and not is_predominantly_foliage_t2 and abs(green_gain) < 0.08:
             scores["urban_building_construction"] += 0.58
 
         # Road infrastructure evidence: elongated linear corridor
         if aspect_ratio >= 3.2 and edge_density >= 0.08 and yellow_gain < 0.06:
             scores["road_infrastructure"] += 0.62 + min(aspect_ratio * 0.06, 0.30)
 
-        # Vegetation clearing applies when greenery becomes bare/unstructured earth, not bright roof construction
+        # Vegetation / natural ground shift when genuine green foliage dominates or site cleared without new structure
         if green_loss > 0.09 and scores["urban_building_construction"] < 0.70 and scores["vehicle_change"] < 0.70:
             scores["vegetation_clearing"] += 0.72 + min(green_loss * 1.4, 0.30)
-        elif green_gain > 0.07:
+        elif green_gain > 0.07 and scores["vehicle_change"] < 0.70:
             scores["natural_variation"] += 0.72 + min(green_gain * 1.3, 0.28)
-        elif exg_post > 0.05 or (exg_pre > 0.05 and scores["urban_building_construction"] < 0.50 and scores["vehicle_change"] < 0.50):
-            scores["natural_variation"] += 0.48
+        elif is_predominantly_foliage_t2 and scores["urban_building_construction"] < 0.75 and scores["vehicle_change"] < 0.70:
+            scores["natural_variation"] += 0.55
 
         best_class = max(scores, key=scores.get)
         max_score = scores[best_class]

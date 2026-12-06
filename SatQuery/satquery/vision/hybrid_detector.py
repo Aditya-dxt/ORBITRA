@@ -164,9 +164,10 @@ class HybridEnhancedChangeDetector:
         exg_post = 2.0 * post_f[:, :, 1] - post_f[:, :, 0] - post_f[:, :, 2]
 
         hsv_post = cv2.cvtColor(post_eq, cv2.COLOR_RGB2HSV).astype(np.float32) / 255.0
-        # High-saturation bright non-green objects appearing in T2 (e.g. yellow buses, bright vehicles)
+        # High-saturation bright non-green objects appearing in T2 (note: yellow buses have R ~= G, unlike foliage where G > R)
+        not_foliage_post = (post_f[:, :, 1] - post_f[:, :, 0]) < 0.04
         post_vehicle_sat = np.where(
-            (exg_post < 0.04) & (hsv_post[:, :, 1] > 0.38) & (hsv_post[:, :, 2] > 0.45),
+            not_foliage_post & (hsv_post[:, :, 1] > 0.38) & (hsv_post[:, :, 2] > 0.45),
             hsv_post[:, :, 1],
             0.0,
         )
@@ -239,23 +240,21 @@ class HybridEnhancedChangeDetector:
         img_pre: np.ndarray, img_post: np.ndarray
     ) -> np.ndarray:
         """Targets compact vibrant bright vehicles (e.g. yellow buses) appearing in T2."""
-        pre_f = img_pre.astype(np.float32) / 255.0
-        post_f = img_post.astype(np.float32) / 255.0
-        exg_post = 2.0 * post_f[:, :, 1] - post_f[:, :, 0] - post_f[:, :, 2]
-
+        post_i = img_post.astype(np.int16)
         hsv_pre = cv2.cvtColor(img_pre, cv2.COLOR_RGB2HSV)
         hsv_post = cv2.cvtColor(img_post, cv2.COLOR_RGB2HSV)
 
-        # Crisp yellow/amber vehicle chroma appearing in T2 where it was absent in T1
+        # True yellow/amber vehicles have R >= G - 18 (unlike green foliage where G >> R)
+        not_green = (post_i[:, :, 0] + 18) >= post_i[:, :, 1]
         y_post = (
-            (hsv_post[:, :, 0] >= 15)
+            (hsv_post[:, :, 0] >= 14)
             & (hsv_post[:, :, 0] <= 33)
             & (hsv_post[:, :, 1] >= 120)
             & (hsv_post[:, :, 2] >= 135)
-            & (exg_post < 0.02)
+            & not_green
         )
         y_pre = (
-            (hsv_pre[:, :, 0] >= 15)
+            (hsv_pre[:, :, 0] >= 14)
             & (hsv_pre[:, :, 0] <= 33)
             & (hsv_pre[:, :, 1] >= 115)
             & (hsv_pre[:, :, 2] >= 130)
@@ -316,11 +315,11 @@ class HybridEnhancedChangeDetector:
                     neural_map = neural_map + 0.10 * h_base * (h_1x > 0.20)
 
                 veh_rescue = self._compute_vehicle_rescue_map(img_pre, img_post_proc)
-                # Gated structural fusion: suppress background noise while preserving genuine vehicles & edges
+                # Gated structural fusion + dedicated new-vehicle appearance boost
                 fused = (
                     neural_map
                     + 0.12 * struct_map * (h_1x > 0.22)
-                    + 0.18 * veh_rescue * (h_1x > 0.08)
+                    + np.where(veh_rescue >= 0.28, 0.58 * veh_rescue, 0.0)
                 )
                 heatmap = np.clip(fused * valid_mask, 0.0, 1.0).astype(np.float32)
             else:

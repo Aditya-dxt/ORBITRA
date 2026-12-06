@@ -79,6 +79,14 @@ class TestHybridDetectorAndClassifier(unittest.TestCase):
         cat_r, _ = cls.classify_patch(grass, roof, gsd_meters=0.5)
         self.assertEqual(cat_r, "urban_building_construction")
 
+        # 5. Large yellow school-bus fleet (> 2800 m^2) appearing over grass/dirt must classify as vehicle_change
+        fleet_pre = np.full((120, 120, 3), [95, 130, 75], dtype=np.uint8)
+        fleet_post = fleet_pre.copy()
+        for r_off in range(18, 98, 12):
+            fleet_post[r_off : r_off + 7, 25:95, :] = [235, 200, 40]
+        cat_fleet, _ = cls.classify_patch(fleet_pre, fleet_post, gsd_meters=0.55)
+        self.assertEqual(cat_fleet, "vehicle_change")
+
     def test_hybrid_suppresses_subpixel_jitter_and_nodata_strips(self):
         rng = np.random.default_rng(42)
         base = rng.integers(50, 140, size=(128, 128, 3), dtype=np.uint8)

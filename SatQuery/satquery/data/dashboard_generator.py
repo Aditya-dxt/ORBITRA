@@ -384,6 +384,8 @@ class MissionDashboardGenerator:
           <img id="heatmap-layer" class="stage-layer" alt="Heatmap Image">
           <img id="mask-layer" class="stage-layer" alt="Mask Image">
           <canvas id="overlay-canvas" width="512" height="512"></canvas>
+          <div id="stage-t1-tag" style="display:none; position:absolute; top:8px; left:8px; z-index:35; background:rgba(15,23,42,0.86); color:#fbbf24; border:1px solid rgba(251,191,36,0.45); border-radius:6px; padding:3px 8px; font-size:10px; font-weight:700; pointer-events:none;">PAST (T1)</div>
+          <div id="stage-t2-tag" style="display:none; position:absolute; top:8px; right:8px; z-index:35; background:rgba(15,23,42,0.86); color:#34d399; border:1px solid rgba(52,211,153,0.45); border-radius:6px; padding:3px 8px; font-size:10px; font-weight:700; pointer-events:none;">PRESENT (T2)</div>
           <div class="swipe-divider" id="divider" style="left: 50%;">
             <div class="swipe-handle"><i class="fa-solid fa-left-right"></i></div>
           </div>
@@ -1438,10 +1440,18 @@ __ORBITRA_DATA_JSON__
       if (viewerStage) viewerStage.style.display = 'block';
       if (container) container.style.height = '540px';
 
+      const t1Tag = document.getElementById('stage-t1-tag');
+      const t2Tag = document.getElementById('stage-t2-tag');
+      const zCurStage = db.zones[activeZoneKey];
+      if (t1Tag) t1Tag.textContent = `PAST (T1): ${zCurStage ? zCurStage.pre_date : ''}`;
+      if (t2Tag) t2Tag.textContent = `PRESENT (T2): ${zCurStage ? zCurStage.post_date : ''}`;
+
       if (viewMode === 'swipe') {
         swipeCtrl.style.display = 'flex';
         heatCtrl.style.display = 'none';
         divider.style.display = 'block';
+        if (t1Tag) t1Tag.style.display = (swipePercent > 8) ? 'block' : 'none';
+        if (t2Tag) t2Tag.style.display = (swipePercent < 92) ? 'block' : 'none';
 
         preLayer.style.display = 'block';
         postLayer.style.display = 'block';
@@ -1455,6 +1465,8 @@ __ORBITRA_DATA_JSON__
         swipeCtrl.style.display = 'none';
         heatCtrl.style.display = 'flex';
         divider.style.display = 'none';
+        if (t1Tag) t1Tag.style.display = 'none';
+        if (t2Tag) t2Tag.style.display = 'block';
 
         preLayer.style.display = 'none';
         postLayer.style.display = 'block';
@@ -1466,6 +1478,8 @@ __ORBITRA_DATA_JSON__
         swipeCtrl.style.display = 'none';
         heatCtrl.style.display = 'none';
         divider.style.display = 'none';
+        if (t1Tag) t1Tag.style.display = 'none';
+        if (t2Tag) t2Tag.style.display = 'block';
 
         preLayer.style.display = 'none';
         postLayer.style.display = 'block';
@@ -1476,6 +1490,8 @@ __ORBITRA_DATA_JSON__
         swipeCtrl.style.display = 'none';
         heatCtrl.style.display = 'none';
         divider.style.display = 'none';
+        if (t1Tag) t1Tag.style.display = 'block';
+        if (t2Tag) t2Tag.style.display = 'none';
 
         preLayer.style.display = 'block';
         postLayer.style.display = 'none';
@@ -1485,6 +1501,8 @@ __ORBITRA_DATA_JSON__
         swipeCtrl.style.display = 'none';
         heatCtrl.style.display = 'none';
         divider.style.display = 'none';
+        if (t1Tag) t1Tag.style.display = 'none';
+        if (t2Tag) t2Tag.style.display = 'block';
 
         preLayer.style.display = 'none';
         postLayer.style.display = 'block';
