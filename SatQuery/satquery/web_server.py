@@ -298,11 +298,11 @@ class SatQueryUploadAnalyzer:
                 benefit_val = float(rec.estimated_benefit or 0.0)
                 reason_val = rec.reason
             else:
-                action_val = "NONE"
+                action_val = "DEFERRED"
                 energy_j = 0.0
                 status_val = "DEFERRED"
                 benefit_val = 0.0
-                reason_val = "Deferred due to return-reserve energy budget."
+                reason_val = "Deferred due to return-reserve energy budget after higher-priority targets."
 
             per_candidate[cid] = {
                 "ares_recommendation": action_val,
@@ -584,6 +584,7 @@ class SatQueryUploadAnalyzer:
                 "STRONGER_MODEL": ("STRONGER_MODEL (DEEP SIAMESE)", "badge-warning"),
                 "HUMAN_REVIEW": ("HUMAN_REVIEW (ANALYST)", "badge-info"),
                 "NONE": ("NONE (CONFIRMED)", "badge-success"),
+                "DEFERRED": ("DEFERRED (RESERVE LIMIT)", "badge-warning"),
             }
             rec_label, ares_badge = badge_map.get(
                 rec_action, (str(rec_action), "badge-info")
@@ -639,6 +640,21 @@ class SatQueryUploadAnalyzer:
             if geo_bounds is not None:
                 cand_entry["geo_bounds"] = geo_bounds
             dashboard_candidates.append(cand_entry)
+
+        # Put ARES-acted candidates first (RECAPTURE/STRONGER_MODEL/HUMAN_REVIEW before DEFERRED), largest first
+        action_rank = {
+            "RECAPTURE (UAV FLIGHT)": 0,
+            "STRONGER_MODEL (DEEP SIAMESE)": 1,
+            "HUMAN_REVIEW (ANALYST)": 2,
+            "NONE (CONFIRMED)": 3,
+            "DEFERRED (RESERVE LIMIT)": 4,
+        }
+        dashboard_candidates.sort(
+            key=lambda item: (
+                action_rank.get(item["ares_recommendation"], 5),
+                -float(item["area_m2"]),
+            )
+        )
 
         pre_url = _encode_jpeg_data_url(img_pre, quality=92)
         post_url = _encode_jpeg_data_url(img_post, quality=92)

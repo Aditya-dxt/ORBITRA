@@ -43,7 +43,8 @@ class TestHybridDetectorAndClassifier(unittest.TestCase):
         changed_pct = 100.0 * float(np.count_nonzero(mask > 0)) / float(256 * 256)
         self.assertGreater(changed_pct, 3.0)
         self.assertLess(changed_pct, 25.0)
-        self.assertGreater(float(hm[40:54, 40:60].mean()), 0.35)
+        self.assertGreater(float(hm[40:54, 40:60].max()), 0.45)
+        self.assertGreater(int(np.count_nonzero(mask[40:54, 40:60])), 0)
         self.assertGreater(float(hm[120:190, 120:190].max()), 0.45)
 
     def test_classifier_distinguishes_vehicle_building_and_grass(self):

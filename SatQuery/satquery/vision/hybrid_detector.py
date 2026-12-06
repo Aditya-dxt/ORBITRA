@@ -105,8 +105,8 @@ class HybridEnhancedChangeDetector:
         db = post_lab[:, :, 2] - pre_lab[:, :, 2]
         dl = post_lab[:, :, 0] - pre_lab[:, :, 0]
         chroma_dist = np.sqrt(da ** 2 + db ** 2)
-        chroma_norm = np.clip(chroma_dist / 42.0, 0.0, 1.0)
-        lum_norm = np.clip(np.abs(dl) / 72.0, 0.0, 1.0)
+        chroma_norm = np.clip(chroma_dist / 56.0, 0.0, 1.0)
+        lum_norm = np.clip(np.abs(dl) / 96.0, 0.0, 1.0)
 
         # High-frequency structural gradient dissimilarity (buildings, roofs, vehicles)
         gray_pre = cv2.cvtColor(pre_eq, cv2.COLOR_RGB2GRAY)
@@ -123,7 +123,7 @@ class HybridEnhancedChangeDetector:
         mag_pre_s = cv2.GaussianBlur(mag_pre, (3, 3), 0.7)
         mag_post_s = cv2.GaussianBlur(mag_post, (3, 3), 0.7)
         grad_diff = np.abs(mag_post_s - mag_pre_s)
-        grad_denom = max(float(np.percentile(grad_diff, 99)), 80.0)
+        grad_denom = max(float(np.percentile(grad_diff, 99)), 95.0)
         grad_norm = np.clip(grad_diff / grad_denom, 0.0, 1.0)
 
         # Suppression for diffuse seasonal grass/soil variation (high greenness, weak sharp edges)
@@ -132,25 +132,27 @@ class HybridEnhancedChangeDetector:
         exg_pre = 2.0 * pre_f[:, :, 1] - pre_f[:, :, 0] - pre_f[:, :, 2]
         exg_post = 2.0 * post_f[:, :, 1] - post_f[:, :, 0] - post_f[:, :, 2]
 
-        hsv_pre = cv2.cvtColor(pre_eq, cv2.COLOR_RGB2HSV).astype(np.float32) / 255.0
         hsv_post = cv2.cvtColor(post_eq, cv2.COLOR_RGB2HSV).astype(np.float32) / 255.0
-        # High-saturation non-green objects (yellow/red/blue vehicles, bright roofs)
-        non_green_sat = np.maximum(
-            np.where(exg_post < 0.08, hsv_post[:, :, 1], 0.0),
-            np.where(exg_pre < 0.08, hsv_pre[:, :, 1], 0.0),
+        # High-saturation bright non-green objects appearing in T2 (e.g. yellow buses, bright vehicles)
+        post_vehicle_sat = np.where(
+            (exg_post < 0.04) & (hsv_post[:, :, 1] > 0.38) & (hsv_post[:, :, 2] > 0.45),
+            hsv_post[:, :, 1],
+            0.0,
         )
 
         diffuse_veg = (
-            ((exg_post > 0.06) | (exg_pre > 0.06))
-            & (grad_norm < 0.28)
-            & (non_green_sat < 0.35)
+            ((exg_post > 0.04) | (exg_pre > 0.04))
+            & (grad_norm < 0.34)
+            & (post_vehicle_sat < 0.38)
         )
-        damper = np.where(diffuse_veg, 0.35, 1.0).astype(np.float32)
-        vehicle_boost = np.where((non_green_sat > 0.30) & (chroma_norm > 0.25), 1.25, 1.0).astype(np.float32)
+        damper = np.where(diffuse_veg, 0.15, 1.0).astype(np.float32)
+        vehicle_boost = np.where(
+            (post_vehicle_sat > 0.38) & (chroma_norm > 0.22), 1.30, 1.0
+        ).astype(np.float32)
 
         color_change = np.maximum(chroma_norm, lum_norm)
         manmade_signal = np.maximum(grad_norm, 0.85 * chroma_norm)
-        raw_sal = (0.42 * grad_norm + 0.33 * color_change + 0.25 * manmade_signal) * damper * vehicle_boost
+        raw_sal = (0.44 * grad_norm + 0.30 * color_change + 0.26 * manmade_signal) * damper * vehicle_boost
         smoothed = cv2.bilateralFilter(raw_sal.astype(np.float32), d=5, sigmaColor=0.12, sigmaSpace=2.5)
         return np.clip(smoothed, 0.0, 1.0)
 

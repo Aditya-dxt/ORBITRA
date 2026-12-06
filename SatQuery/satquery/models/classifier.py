@@ -91,16 +91,17 @@ class SemanticChangeClassifier:
         sat_pre = hsv_pre[:, :, 1].astype(np.float32) / 255.0
         sat_delta = abs(float(np.mean(sat_post)) - float(np.mean(sat_pre)))
 
-        # OpenCV Hue range is 0..179; yellow/amber buses sit roughly in 12..34
+        # OpenCV Hue range is 0..179; vibrant yellow/amber buses require high saturation & brightness
         hue_post = hsv_post[:, :, 0]
         val_post = hsv_post[:, :, 2]
-        yellow_mask = (hue_post >= 10) & (hue_post <= 36) & (hsv_post[:, :, 1] >= 70) & (val_post >= 80)
+        yellow_mask = (hue_post >= 14) & (hue_post <= 34) & (hsv_post[:, :, 1] >= 115) & (val_post >= 130)
         yellow_ratio = float(np.mean(yellow_mask))
 
         hue_pre = hsv_pre[:, :, 0]
         val_pre = hsv_pre[:, :, 2]
-        yellow_pre_mask = (hue_pre >= 10) & (hue_pre <= 36) & (hsv_pre[:, :, 1] >= 70) & (val_pre >= 80)
-        yellow_delta = abs(yellow_ratio - float(np.mean(yellow_pre_mask)))
+        yellow_pre_mask = (hue_pre >= 14) & (hue_pre <= 34) & (hsv_pre[:, :, 1] >= 115) & (val_pre >= 130)
+        yellow_pre_ratio = float(np.mean(yellow_pre_mask))
+        yellow_gain = max(0.0, yellow_ratio - yellow_pre_ratio)
 
         scores = {
             "urban_building_construction": 0.0,
@@ -110,35 +111,36 @@ class SemanticChangeClassifier:
             "natural_variation": 0.12,
         }
 
-        # Vehicle evidence: small/compact object OR high-chroma bus/vehicle cluster
-        is_vehicle_scale = (area_m2 is not None and 2.5 <= area_m2 <= 95.0) or (
-            area_m2 is None and max(orig_h, orig_w) <= 28
+        # Vehicle evidence: compact footprint OR new vibrant yellow/amber vehicle cluster appearing in T2
+        is_vehicle_scale = (area_m2 is not None and 2.5 <= area_m2 <= 85.0) or (
+            area_m2 is None and max(orig_h, orig_w) <= 24
         )
-        if yellow_delta >= 0.10 or yellow_ratio >= 0.18:
-            scores["vehicle_change"] += 0.85 + min(yellow_delta, 0.35)
-        elif is_vehicle_scale and aspect_ratio < 3.2 and (edge_density >= 0.08 or sat_delta >= 0.08 or brightness_delta >= 0.12):
-            if exg_post < 0.09 and exg_pre < 0.09:
-                scores["vehicle_change"] += 0.72 + min(edge_density, 0.25)
+        is_bus_cluster_scale = (area_m2 is None) or (area_m2 <= 2800.0)
+        has_grass_shift = (exg_post > 0.06) or (exg_pre > 0.06) or (abs(green_gain) > 0.07) or (abs(green_loss) > 0.09)
+
+        if is_bus_cluster_scale and (yellow_gain >= 0.10 or (yellow_ratio >= 0.18 and yellow_ratio > yellow_pre_ratio)):
+            scores["vehicle_change"] += 0.90 + min(yellow_gain, 0.35)
+        elif is_vehicle_scale and aspect_ratio < 3.0 and not has_grass_shift and edge_density >= 0.10 and (sat_delta >= 0.07 or brightness_delta >= 0.12):
+            scores["vehicle_change"] += 0.72 + min(edge_density, 0.25)
 
         # Building / roof structure evidence: larger compact high-edge geometry or roof modification
-        is_building_scale = (area_m2 is None) or (area_m2 >= 55.0)
-        if is_building_scale and aspect_ratio < 3.0 and edge_density >= 0.11:
-            if exg_post < 0.10:
-                scores["urban_building_construction"] += 0.68 + min(edge_density, 0.35)
-        elif is_building_scale and brightness_delta >= 0.15 and edge_density >= 0.07 and exg_post < 0.08:
-            scores["urban_building_construction"] += 0.52
+        is_building_scale = (area_m2 is None) or (area_m2 >= 60.0)
+        if is_building_scale and aspect_ratio < 3.2 and edge_density >= 0.10 and exg_post < 0.07:
+            scores["urban_building_construction"] += 0.74 + min(edge_density, 0.35)
+        elif is_building_scale and brightness_delta >= 0.16 and edge_density >= 0.07 and exg_post < 0.06 and abs(green_gain) < 0.08:
+            scores["urban_building_construction"] += 0.56
 
         # Road infrastructure evidence: elongated linear corridor
-        if aspect_ratio >= 3.0 and edge_density >= 0.08 and yellow_delta < 0.10:
+        if aspect_ratio >= 3.2 and edge_density >= 0.08 and yellow_gain < 0.10:
             scores["road_infrastructure"] += 0.62 + min(aspect_ratio * 0.06, 0.30)
 
         # Vegetation / grass / seasonal ground shifts
-        if green_loss > 0.10:
-            scores["vegetation_clearing"] += 0.68 + min(green_loss * 1.4, 0.30)
-        elif green_gain > 0.09 and edge_density < 0.15:
-            scores["natural_variation"] += 0.68 + min(green_gain * 1.2, 0.25)
-        elif green_loss > 0.05 or green_gain > 0.05:
-            scores["vegetation_clearing"] += 0.32
+        if green_loss > 0.09:
+            scores["vegetation_clearing"] += 0.70 + min(green_loss * 1.4, 0.30)
+        elif green_gain > 0.07:
+            scores["natural_variation"] += 0.72 + min(green_gain * 1.3, 0.28)
+        elif exg_post > 0.05 or exg_pre > 0.05:
+            scores["natural_variation"] += 0.48
 
         best_class = max(scores, key=scores.get)
         max_score = scores[best_class]
