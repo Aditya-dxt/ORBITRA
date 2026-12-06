@@ -228,17 +228,19 @@ class SatQueryUploadAnalyzer:
         from ares.simulation.simulator import MissionSimulationConfig, MissionSimulator
 
         states: List[AresCandidateState] = []
+        state_by_id: Dict[str, AresCandidateState] = {}
         for item in candidate_dicts:
             ares_rec = AresCandidateRecord(**item)
             state = AresCandidateState(detection=ares_rec)
             change_type = str(item.get("predicted_change", "unknown")).lower()
-            if change_type in ("construction", "road"):
+            if any(k in change_type for k in ("construction", "building", "road", "infra", "urban")):
                 state.set_importance(ImportanceTier.HIGH)
-            elif change_type in ("clearing", "deforestation", "vehicle"):
+            elif any(k in change_type for k in ("clear", "deforest", "vehicle", "car", "excavat")):
                 state.set_importance(ImportanceTier.MEDIUM)
             else:
                 state.set_importance(ImportanceTier.LOW)
             states.append(state)
+            state_by_id[ares_rec.candidate_id] = state
 
         pid = (policy_id or "B2").strip().upper()
         if pid == "B0":
@@ -273,17 +275,35 @@ class SatQueryUploadAnalyzer:
         simulator = MissionSimulator(config=sim_config)
         report = simulator.run_mission(policy=policy, candidates=states)
 
+        ledger_by_cid = {}
+        for rec in simulator.ledger.records:
+            if rec.candidate_id in state_by_id:
+                ledger_by_cid[rec.candidate_id] = rec
+
         per_candidate: Dict[str, Dict[str, Any]] = {}
-        for st in states:
-            energy_j = float(st.estimated_energy_joules or 0.0)
-            per_candidate[st.detection.candidate_id] = {
-                "ares_recommendation": st.assigned_action.value,
-                "ares_status": st.status.value,
+        for cid, st in state_by_id.items():
+            rec = ledger_by_cid.get(cid)
+            if rec is not None:
+                action_val = rec.selected_action.value
+                energy_j = float(rec.action_energy_joules or 0.0)
+                status_val = "SKIPPED" if action_val == "NONE" else ("DEFERRED" if not rec.reserve_feasible else "INSPECTED")
+                benefit_val = float(rec.estimated_benefit or 0.0)
+                reason_val = rec.reason
+            else:
+                action_val = "NONE"
+                energy_j = 0.0
+                status_val = "DEFERRED"
+                benefit_val = 0.0
+                reason_val = "Deferred due to return-reserve energy budget."
+
+            per_candidate[cid] = {
+                "ares_recommendation": action_val,
+                "ares_status": status_val,
                 "ares_energy_j": round(energy_j, 2),
                 "ares_energy_wh": round(energy_j / 3600.0, 4),
                 "ares_cost": _format_ares_cost(energy_j),
-                "ares_benefit": round(float(st.estimated_benefit or 0.0), 4),
-                "ares_reason": st.decision_reason or "Policy evaluation complete",
+                "ares_benefit": round(benefit_val, 4),
+                "ares_reason": reason_val,
                 "importance_weight": float(st.importance_weight.value),
             }
 

@@ -167,6 +167,12 @@ class TestOrbitraWebServer(unittest.TestCase):
 
         self.assertEqual(res["ares_report"]["policy_id"], "B2")
         self.assertTrue(res["ares_report"]["safe_return_completed"])
+        ledger_actions = {rec["candidate_id"]: rec["selected_action"] for rec in res["ledger"]}
+        for cand in zone["candidates"]:
+            expected = ledger_actions.get(cand["candidate_id"])
+            if expected and expected != "NONE":
+                self.assertTrue(cand["ares_recommendation"].startswith(expected))
+                self.assertNotEqual(cand["ares_cost"], "0 J (0.00 Wh)")
 
     def test_http_health_dashboard_and_analyze_roundtrip(self):
         analyzer = SatQueryUploadAnalyzer(device="cpu")
