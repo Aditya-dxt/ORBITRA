@@ -49,6 +49,26 @@ def validate_bbox(bbox: List[float]) -> Tuple[float, float, float, float]:
     return west, south, east, north
 
 
+def validate_observation_dates(
+    t1_str: str, t2_str: str, today: Optional[date] = None
+) -> Tuple[date, date]:
+    """Validates T1/T2 ISO dates, ensuring neither exceeds today and T1 <= T2."""
+    if not t1_str or not t2_str:
+        raise ValueError("Both T1 and T2 dates are required (YYYY-MM-DD).")
+    t1_target = date.fromisoformat(str(t1_str).strip())
+    t2_target = date.fromisoformat(str(t2_str).strip())
+    ref_today = today or date.today()
+    if t1_target > ref_today or t2_target > ref_today:
+        raise ValueError(
+            f"Future dates are not allowed (latest selectable date is {ref_today.isoformat()})."
+        )
+    if t1_target > t2_target:
+        raise ValueError(
+            f"Past date T1 ({t1_target.isoformat()}) cannot be after Present date T2 ({t2_target.isoformat()})."
+        )
+    return t1_target, t2_target
+
+
 def compute_aoi_metrics(bbox: List[float]) -> Dict[str, float]:
     """Computes physical width, height, and area of a WGS84 bounding box."""
     west, south, east, north = validate_bbox(bbox)
@@ -267,8 +287,7 @@ class LiveMapImageryFetcher:
         self, bbox: List[float], t1_str: str, t2_str: str
     ) -> Dict[str, Any]:
         """Fetches cropped Esri World Imagery Wayback pair matching T1 and T2 dates."""
-        t1_target = date.fromisoformat(t1_str)
-        t2_target = date.fromisoformat(t2_str)
+        t1_target, t2_target = validate_observation_dates(t1_str, t2_str)
         aoi_metrics = compute_aoi_metrics(bbox)
 
         releases = self.get_wayback_releases()
@@ -360,8 +379,7 @@ class LiveMapImageryFetcher:
         max_cloud: float = 20.0,
     ) -> Dict[str, Any]:
         """Queries and downloads AOI-clipped Sentinel-2 L2A visual pairs for T1 and T2."""
-        t1_target = date.fromisoformat(t1_str)
-        t2_target = date.fromisoformat(t2_str)
+        t1_target, t2_target = validate_observation_dates(t1_str, t2_str)
         aoi_metrics = compute_aoi_metrics(bbox)
 
         s1 = self._query_pc_scene(bbox, t1_target, max_cloud=max_cloud)
@@ -411,6 +429,7 @@ class LiveMapImageryFetcher:
     ) -> Dict[str, Any]:
         """Fetches real T1/T2 imagery for a selected map bounding box."""
         west, south, east, north = validate_bbox(bbox)
+        validate_observation_dates(t1_str, t2_str)
         norm_bbox = [west, south, east, north]
         aoi_metrics = compute_aoi_metrics(norm_bbox)
         src = (source or "auto").strip().lower()

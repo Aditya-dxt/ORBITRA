@@ -178,6 +178,52 @@ class TestLiveMapFetcher(unittest.TestCase):
         self.assertEqual(len(cands[0]["geo_bounds"]), 2)
         self.assertEqual(out["ares_report"]["policy_id"], "B2")
 
+    def test_future_and_inverted_dates_rejected(self):
+        """Future observation dates (> today) and inverted dates (T1 > T2) are blocked."""
+        fetcher = LiveMapImageryFetcher()
+        bbox = [80.190, 26.445, 80.200, 26.455]
+
+        with self.assertRaisesRegex(ValueError, "Future dates are not allowed"):
+            fetcher.fetch_aoi_pair(bbox, "2020-12-16", "2099-01-01")
+
+        with self.assertRaisesRegex(ValueError, "cannot be after Present date"):
+            fetcher.fetch_aoi_pair(bbox, "2024-06-01", "2020-01-01")
+
+        analyzer = SatQueryUploadAnalyzer(device="cpu")
+        body_bytes = json.dumps(
+            {
+                "bbox": bbox,
+                "t1_date": "2020-12-16",
+                "t2_date": "2099-01-01",
+                "imagery_source": "auto",
+                "model": "hybrid_enhanced",
+                "policy": "B2",
+            }
+        ).encode("utf-8")
+        raw_req = (
+            f"POST /api/analyze_aoi HTTP/1.1\r\n"
+            f"Host: 127.0.0.1:8000\r\n"
+            f"Content-Type: application/json\r\n"
+            f"Content-Length: {len(body_bytes)}\r\n\r\n"
+        ).encode("utf-8") + body_bytes
+
+        sock = _DummySock(raw_req)
+        OrbitraRequestHandler(
+            sock,
+            ("127.0.0.1", 54323),
+            _DummyServer(),
+            directory=str(REPO_ROOT),
+            analyzer=analyzer,
+            quiet=True,
+        )
+        head, _, body = sock.response_bytes().partition(b"\r\n\r\n")
+        self.assertTrue(head.startswith(b"HTTP/1.0 400"))
+        out = json.loads(body.decode("utf-8"))
+        self.assertIn("Future dates are not allowed", out["error"])
+
+        dash_path = REPO_ROOT / "SatQuery" / "exports" / "visualizations" / "orbitra_mission_dashboard.html"
+        self.assertIn("syncMapDateBounds", dash_path.read_text(encoding="utf-8"))
+
 
 if __name__ == "__main__":
     unittest.main()

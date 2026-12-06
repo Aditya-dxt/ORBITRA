@@ -633,12 +633,57 @@ __ORBITRA_DATA_JSON__
     const ctx = overlayCanvas.getContext('2d');
     const divider = document.getElementById('divider');
 
+    function getLocalTodayIso() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function syncMapDateBounds() {
+      const t1El = document.getElementById('map-t1-date');
+      const t2El = document.getElementById('map-t2-date');
+      const st = document.getElementById('map-status-line');
+      if (!t1El || !t2El) return;
+
+      const todayIso = getLocalTodayIso();
+      t2El.max = todayIso;
+
+      let clampedNotice = '';
+      if (t2El.value && t2El.value > todayIso) {
+        t2El.value = todayIso;
+        clampedNotice = `Future dates are unavailable — Present Date (T2) clamped to ${todayIso}.`;
+      }
+      if (t1El.value && t1El.value > todayIso) {
+        t1El.value = todayIso;
+        clampedNotice = `Future dates are unavailable — Past Date (T1) clamped to ${todayIso}.`;
+      }
+      if (t1El.value && t2El.value && t1El.value > t2El.value) {
+        t1El.value = t2El.value;
+      }
+
+      t1El.max = (t2El.value && t2El.value < todayIso) ? t2El.value : todayIso;
+      t2El.min = t1El.value || '';
+
+      if (clampedNotice && st) {
+        st.innerHTML = `<span style="color:#f59e0b;">${clampedNotice}</span>`;
+      }
+
+      if (!t1El.dataset.boundDateGuard) {
+        t1El.dataset.boundDateGuard = '1';
+        t1El.addEventListener('change', syncMapDateBounds);
+        t2El.addEventListener('change', syncMapDateBounds);
+      }
+    }
+
     function init() {
       renderCorridorNav();
       renderCorridorsTable();
       switchCorridor('kanpur_bhauti');
       setupEventListeners();
       initUploadStudio();
+      syncMapDateBounds();
       if (window.location.protocol !== 'file:' && typeof L !== 'undefined') {
         setViewMode('map');
       }
@@ -911,6 +956,26 @@ __ORBITRA_DATA_JSON__
         return;
       }
 
+      const t1El = document.getElementById('map-t1-date');
+      const t2El = document.getElementById('map-t2-date');
+      const todayIso = getLocalTodayIso();
+      const rawT1 = (t1El && t1El.value ? t1El.value : '').trim();
+      const rawT2 = (t2El && t2El.value ? t2El.value : '').trim();
+
+      if (!rawT1 || !rawT2) {
+        if (st) st.innerHTML = '<span style="color:#f87171;">Please select both Past (T1) and Present (T2) dates.</span>';
+        return;
+      }
+      if (rawT1 > todayIso || rawT2 > todayIso) {
+        syncMapDateBounds();
+        if (st) st.innerHTML = `<span style="color:#f87171;">Future dates cannot be selected (latest date allowed is ${todayIso}).</span>`;
+        return;
+      }
+      if (rawT1 > rawT2) {
+        if (st) st.innerHTML = '<span style="color:#f87171;">Past Date (T1) must be on or before Present Date (T2).</span>';
+        return;
+      }
+
       const prevHtml = btn.innerHTML;
       btn.disabled = true;
       btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Fetching & Analyzing...';
@@ -919,14 +984,14 @@ __ORBITRA_DATA_JSON__
       try {
         const body = {
           bbox: selectedAoiBbox,
-          t1_date: document.getElementById('map-t1-date').value || '2020-12-16',
-          t2_date: document.getElementById('map-t2-date').value || '2024-12-12',
+          t1_date: rawT1,
+          t2_date: rawT2,
           imagery_source: document.getElementById('map-source').value || 'auto',
           max_cloud: parseFloat(document.getElementById('map-cloud').value) || 15,
-          model: document.getElementById('map-model').value || 'finetuned_vhr',
+          model: document.getElementById('map-model').value || 'hybrid_enhanced',
           policy: document.getElementById('map-policy').value || 'B2',
-          threshold: parseFloat(document.getElementById('map-thresh').value) || 0.42,
-          min_pixel_area: 12,
+          threshold: parseFloat(document.getElementById('map-thresh').value) || 0.40,
+          min_pixel_area: 10,
           zone_name: 'Live Map AOI'
         };
 
@@ -940,7 +1005,6 @@ __ORBITRA_DATA_JSON__
           throw new Error(data.error || ('Server error HTTP ' + res.status));
         }
 
-        lastZonePayloads[data.zone_key] = data;
         lastZonePayloads[data.zone_key] = data;
         lastCustomPayload = data;
         db.zones[data.zone_key] = data.zone;
