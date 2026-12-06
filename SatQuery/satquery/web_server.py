@@ -791,6 +791,27 @@ class OrbitraRequestHandler(SimpleHTTPRequestHandler):
         self.send_header("Access-Control-Allow-Headers", "Content-Type")
         self.end_headers()
 
+    def copyfile(self, source: Any, outputfile: Any) -> None:
+        """Stream static file chunks reliably and flush before socket teardown on Windows."""
+        try:
+            while True:
+                buf = source.read(32768)
+                if not buf:
+                    break
+                view = memoryview(buf)
+                sent = 0
+                while sent < len(buf):
+                    written = outputfile.write(view[sent:])
+                    if written is None:
+                        sent = len(buf)
+                        break
+                    if written <= 0:
+                        raise BrokenPipeError("Socket write returned 0 bytes")
+                    sent += written
+            outputfile.flush()
+        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+            pass
+
     def do_GET(self) -> None:
         clean_path = self.path.split("?", 1)[0]
         if clean_path in ("", "/"):
@@ -799,6 +820,11 @@ class OrbitraRequestHandler(SimpleHTTPRequestHandler):
                 "Location",
                 "/SatQuery/exports/visualizations/orbitra_mission_dashboard.html",
             )
+            self.end_headers()
+            return
+
+        if clean_path == "/favicon.ico":
+            self.send_response(HTTPStatus.NO_CONTENT)
             self.end_headers()
             return
 
@@ -927,13 +953,21 @@ class OrbitraRequestHandler(SimpleHTTPRequestHandler):
         self._send_json(HTTPStatus.OK, analysis)
 
 
+class OrbitraHTTPServer(ThreadingHTTPServer):
+    """Multi-threaded HTTP server with higher listen backlog for concurrent dashboard loads."""
+
+    request_queue_size = 64
+    allow_reuse_address = True
+    daemon_threads = True
+
+
 def create_server(
     host: str = "127.0.0.1",
     port: int = 8000,
     analyzer: Optional[SatQueryUploadAnalyzer] = None,
     quiet: bool = False,
 ) -> ThreadingHTTPServer:
-    """Creates a configured ThreadingHTTPServer for ORBITRA Mission Control."""
+    """Creates a configured OrbitraHTTPServer for ORBITRA Mission Control."""
     active_analyzer = analyzer or SatQueryUploadAnalyzer()
     handler_cls = partial(
         OrbitraRequestHandler,
@@ -941,9 +975,7 @@ def create_server(
         analyzer=active_analyzer,
         quiet=quiet,
     )
-    server = ThreadingHTTPServer((host, port), handler_cls)
-    server.daemon_threads = True
-    return server
+    return OrbitraHTTPServer((host, port), handler_cls)
 
 
 def run_server(

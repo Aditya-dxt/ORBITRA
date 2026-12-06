@@ -42,7 +42,7 @@
         "spurious_regions_fp": 8,
         "missed_regions_fn": 12
       },
-      "avg_inference_latency_ms": 4.65
+      "avg_inference_latency_ms": 3.18
     },
     "deep_siamese_model": {
       "name": "Deep Siamese ResNet-34 (PyTorch Neural Inference (Active: ResNet-34 CBAM using 'best_siamese_model.pth' on cpu))",
@@ -61,7 +61,7 @@
         "spurious_regions_fp": 8,
         "missed_regions_fn": 4
       },
-      "avg_inference_latency_ms": 157.25
+      "avg_inference_latency_ms": 137.41
     },
     "performance_delta": {
       "delta_pixel_f1": 0.1916,
@@ -210,7 +210,7 @@
       },
       "num_candidates": 4,
       "num_gt_regions": 4,
-      "inference_time_ms": 8.02
+      "inference_time_ms": 3.14
     },
     {
       "scene_name": "Dense Urban Construction B",
@@ -235,7 +235,7 @@
       },
       "num_candidates": 2,
       "num_gt_regions": 3,
-      "inference_time_ms": 4.34
+      "inference_time_ms": 3.55
     },
     {
       "scene_name": "Road & Infrastructure Expansion",
@@ -260,7 +260,7 @@
       },
       "num_candidates": 1,
       "num_gt_regions": 2,
-      "inference_time_ms": 3.83
+      "inference_time_ms": 3.32
     },
     {
       "scene_name": "Vegetation Clearing & Land Prep",
@@ -285,7 +285,7 @@
       },
       "num_candidates": 1,
       "num_gt_regions": 1,
-      "inference_time_ms": 2.99
+      "inference_time_ms": 3.1
     },
     {
       "scene_name": "Mixed Urban & Infrastructure",
@@ -310,7 +310,7 @@
       },
       "num_candidates": 4,
       "num_gt_regions": 5,
-      "inference_time_ms": 3.19
+      "inference_time_ms": 3.73
     },
     {
       "scene_name": "Sparse Industrial Layout",
@@ -335,7 +335,7 @@
       },
       "num_candidates": 4,
       "num_gt_regions": 3,
-      "inference_time_ms": 5.44
+      "inference_time_ms": 2.62
     },
     {
       "scene_name": "Suburban Development",
@@ -360,7 +360,7 @@
       },
       "num_candidates": 2,
       "num_gt_regions": 4,
-      "inference_time_ms": 4.32
+      "inference_time_ms": 2.8
     },
     {
       "scene_name": "Negative Control (No Change)",
@@ -385,7 +385,7 @@
       },
       "num_candidates": 0,
       "num_gt_regions": 0,
-      "inference_time_ms": 5.06
+      "inference_time_ms": 3.21
     }
   ],
   "deep_siamese_scene_results": [
@@ -412,7 +412,7 @@
       },
       "num_candidates": 5,
       "num_gt_regions": 4,
-      "inference_time_ms": 205.53
+      "inference_time_ms": 161.22
     },
     {
       "scene_name": "Dense Urban Construction B",
@@ -437,7 +437,7 @@
       },
       "num_candidates": 3,
       "num_gt_regions": 3,
-      "inference_time_ms": 141.27
+      "inference_time_ms": 136.73
     },
     {
       "scene_name": "Road & Infrastructure Expansion",
@@ -462,7 +462,7 @@
       },
       "num_candidates": 3,
       "num_gt_regions": 2,
-      "inference_time_ms": 158.78
+      "inference_time_ms": 131.35
     },
     {
       "scene_name": "Vegetation Clearing & Land Prep",
@@ -487,7 +487,7 @@
       },
       "num_candidates": 1,
       "num_gt_regions": 1,
-      "inference_time_ms": 148.68
+      "inference_time_ms": 131.64
     },
     {
       "scene_name": "Mixed Urban & Infrastructure",
@@ -512,7 +512,7 @@
       },
       "num_candidates": 6,
       "num_gt_regions": 5,
-      "inference_time_ms": 142.35
+      "inference_time_ms": 130.04
     },
     {
       "scene_name": "Sparse Industrial Layout",
@@ -537,7 +537,7 @@
       },
       "num_candidates": 4,
       "num_gt_regions": 3,
-      "inference_time_ms": 142.75
+      "inference_time_ms": 145.88
     },
     {
       "scene_name": "Suburban Development",
@@ -562,7 +562,7 @@
       },
       "num_candidates": 4,
       "num_gt_regions": 4,
-      "inference_time_ms": 139.36
+      "inference_time_ms": 136.9
     },
     {
       "scene_name": "Negative Control (No Change)",
@@ -587,7 +587,7 @@
       },
       "num_candidates": 0,
       "num_gt_regions": 0,
-      "inference_time_ms": 179.25
+      "inference_time_ms": 125.52
     }
   ],
   "failure_taxonomy": [

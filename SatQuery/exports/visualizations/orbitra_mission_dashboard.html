@@ -6296,7 +6296,8 @@
       const lat0 = (zCur && zCur.home_coordinates) ? zCur.home_coordinates.lat : 26.4475;
       const lon0 = (zCur && zCur.home_coordinates) ? zCur.home_coordinates.lon : 80.1975;
 
-      liveMap = L.map(el, { center: [lat0, lon0], zoom: 15, boxZoom: false });
+      liveMap = L.map(el, { center: [lat0, lon0], zoom: 15, boxZoom: false, zoomControl: false });
+      L.control.zoom({ position: 'bottomleft' }).addTo(liveMap);
       const SAT = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
       const LABELS = 'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}';
 

@@ -133,7 +133,7 @@ def generate_svg_reliability_diagram(rel_data: Dict, output_path: str) -> None:
 
     ece = rel_data["ece"]
     brier = rel_data["brier_score"]
-    status = "Well-Calibrated (ECE < 0.10)" if ece < 0.10 else "High ECE"
+    status = "Well-Calibrated (ECE &lt; 0.10)" if ece < 0.10 else "High ECE"
 
     svg_parts = [
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="{w}" height="{h}" style="background-color: #ffffff; font-family: -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Helvetica, Arial, sans-serif;">',
