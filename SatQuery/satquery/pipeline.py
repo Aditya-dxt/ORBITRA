@@ -25,6 +25,7 @@ from .vision.candidate_generator import CandidateGenerator
 from .vision.deep_detector import DeepSiameseChangeDetector
 from .vision.detector import BaselineChangeDetector
 from .vision.georeferencing import MissionGeoreferencer
+from .vision.hybrid_detector import HybridEnhancedChangeDetector
 
 
 class SatQueryPipeline:
@@ -44,6 +45,12 @@ class SatQueryPipeline:
         self.model_type = model_type
         if detector is not None:
             self.detector = detector
+        elif model_type == "hybrid_enhanced":
+            self.detector = HybridEnhancedChangeDetector(
+                checkpoint_path=checkpoint_path,
+                threshold=threshold,
+                min_contour_area=min_pixel_area,
+            )
         elif model_type == "deep_siamese":
             self.detector = DeepSiameseChangeDetector(
                 checkpoint_path=checkpoint_path,

@@ -93,8 +93,11 @@ class CandidateGenerator:
             patch_pre = img_pre[by : by + bh, bx : bx + bw]
             patch_post = img_post[by : by + bh, bx : bx + bw]
 
-            # 1. Semantic classification
-            predicted_change, _ = self.classifier.classify_patch(patch_pre, patch_post)
+            # 1. Semantic classification (aware of ground sample distance when available)
+            gsd_val = getattr(self.georeferencer, "gsd_x", None)
+            predicted_change, _ = self.classifier.classify_patch(
+                patch_pre, patch_post, gsd_meters=gsd_val
+            )
 
             # 2. Score pooling over candidate region
             region_mask = np.zeros_like(heatmap, dtype=np.uint8)

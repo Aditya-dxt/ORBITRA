@@ -90,7 +90,7 @@
     <div class="nav-corridors" id="corridor-nav"></div>
     <div style="display: flex; gap: 8px; align-items: center;">
       <button id="btn-open-map" type="button" onclick="openLiveMapView()" style="background: linear-gradient(135deg, #059669, #10b981); color: #ffffff; border: 1px solid rgba(52, 211, 153, 0.55); border-radius: 8px; padding: 7px 14px; font-size: 12px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 2px 10px rgba(16, 185, 129, 0.32);">
-        <i class="fa-solid fa-map-location-dot"></i> Live AOI Map
+        <i class="fa-solid fa-earth-asia"></i> Map Studio
       </button>
       <button id="btn-open-upload" type="button" onclick="openUploadModal()" style="background: linear-gradient(135deg, #0284c7, #2563eb); color: #ffffff; border: 1px solid rgba(56, 189, 248, 0.55); border-radius: 8px; padding: 7px 14px; font-size: 12px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 2px 10px rgba(37, 99, 235, 0.35);">
         <i class="fa-solid fa-cloud-arrow-up"></i> Upload T1 / T2
@@ -110,6 +110,11 @@
           <button class="mode-tab" data-mode="detections"><i class="fa-solid fa-vector-square"></i> Detections</button>
           <button class="mode-tab" data-mode="t1">T1</button>
           <button class="mode-tab" data-mode="t2">T2</button>
+        </div>
+        <div style="display: flex; align-items: center; gap: 8px; font-size: 11px; color: #cbd5e1;">
+          <span style="display:inline-flex;align-items:center;gap:4px;"><span style="width:10px;height:10px;border-radius:2px;background:#facc15;display:inline-block;"></span>Vehicle</span>
+          <span style="display:inline-flex;align-items:center;gap:4px;"><span style="width:10px;height:10px;border-radius:2px;background:#ef4444;display:inline-block;"></span>Building</span>
+          <span style="display:inline-flex;align-items:center;gap:4px;"><span style="width:10px;height:10px;border-radius:2px;background:#38bdf8;display:inline-block;"></span>Grass / Other</span>
         </div>
         <div id="swipe-control" style="display: flex; align-items: center; gap: 8px; font-size: 11px;">
           <span>Wipe:</span>
@@ -192,7 +197,8 @@
                 <div>
                   <label style="display: block; font-size: 10px; color: #94a3b8; margin-bottom: 2px;">Model</label>
                   <select id="map-model" class="map-ctrl-input">
-                    <option value="finetuned_vhr" selected>Fine-Tuned VHR</option>
+                    <option value="hybrid_enhanced" selected>Enhanced Hybrid (VHR + Veh/Bld)</option>
+                    <option value="finetuned_vhr">Fine-Tuned VHR Only</option>
                     <option value="deep_siamese">Building ResNet34</option>
                     <option value="baseline">Baseline</option>
                   </select>
@@ -209,7 +215,7 @@
                 </div>
                 <div>
                   <label style="display: block; font-size: 10px; color: #94a3b8; margin-bottom: 2px;">Thresh</label>
-                  <input id="map-thresh" type="number" min="0.15" max="0.85" step="0.05" value="0.42" class="map-ctrl-input" />
+                  <input id="map-thresh" type="number" min="0.15" max="0.85" step="0.05" value="0.40" class="map-ctrl-input" />
                 </div>
               </div>
               <div style="display: flex; gap: 6px; margin-top: 2px;">
@@ -314,18 +320,19 @@
             <div>
               <label for="up-model">Detection Model</label>
               <select id="up-model">
-                <option value="finetuned_vhr" selected>Fine-Tuned VHR Siamese (CDD_Real)</option>
+                <option value="hybrid_enhanced" selected>Enhanced Hybrid (VHR + Building &amp; Vehicle)</option>
+                <option value="finetuned_vhr">Fine-Tuned VHR Siamese (CDD_Real)</option>
                 <option value="deep_siamese">Siamese ResNet34-UNet (Building)</option>
                 <option value="baseline">Differential Baseline (No GPU Needed)</option>
               </select>
             </div>
             <div>
-              <label for="up-threshold">Change Threshold: <span id="up-threshold-val" style="color: #38bdf8;">0.42</span></label>
-              <input id="up-threshold" type="range" min="0.15" max="0.85" step="0.01" value="0.42" style="width: 100%; margin-top: 6px;" oninput="document.getElementById('up-threshold-val').textContent=this.value" />
+              <label for="up-threshold">Change Threshold: <span id="up-threshold-val" style="color: #38bdf8;">0.40</span></label>
+              <input id="up-threshold" type="range" min="0.15" max="0.85" step="0.01" value="0.40" style="width: 100%; margin-top: 6px;" oninput="document.getElementById('up-threshold-val').textContent=this.value" />
             </div>
             <div>
               <label for="up-min-area">Min Region Area (px)</label>
-              <input id="up-min-area" type="number" min="4" max="2000" value="12" title="Use 8-15 px for vehicles/small targets, 25-60 px for large buildings" />
+              <input id="up-min-area" type="number" min="4" max="2000" value="15" title="Use 8-15 px for vehicles/small targets, 25-60 px for large buildings" />
             </div>
             <div>
               <label for="up-policy">ARES Triage Policy</label>
@@ -373,8 +380,11 @@
         <p style="font-size: 11px; color: var(--text-muted);">Telemetry, Entropy Uncertainty & ARES Triage</p>
       </div>
       <div class="selected-candidate-panel">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
-          <strong style="font-size: 15px;" id="sel-cand-id">cand_sq_levir_001</strong>
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 6px; flex-wrap: wrap;">
+          <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+            <strong style="font-size: 15px;" id="sel-cand-id">cand_sq_levir_001</strong>
+            <span id="sel-cand-cat" class="badge" style="font-size: 10px;">Building</span>
+          </div>
           <span class="badge badge-info" id="sel-cand-area">0.32 ha</span>
         </div>
         <div class="meter-block">
@@ -6060,6 +6070,35 @@
       }
     }
 
+    function getCategoryStyle(predictedChange) {
+      const s = String(predictedChange || '').toLowerCase();
+      if (s.includes('vehicle') || s.includes('car') || s.includes('bus')) {
+        return {
+          color: '#facc15',
+          fill: 'rgba(250, 204, 21, 0.24)',
+          label: 'Vehicle Change',
+          shortLabel: 'VEH',
+          badgeStyle: 'background: rgba(250, 204, 21, 0.18); color: #fde047; border: 1px solid rgba(250, 204, 21, 0.45);'
+        };
+      }
+      if (s.includes('building') || s.includes('construction') || s.includes('struct')) {
+        return {
+          color: '#ef4444',
+          fill: 'rgba(239, 68, 68, 0.22)',
+          label: 'Building / Structure',
+          shortLabel: 'BLD',
+          badgeStyle: 'background: rgba(239, 68, 68, 0.18); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.45);'
+        };
+      }
+      return {
+        color: '#38bdf8',
+        fill: 'rgba(56, 189, 248, 0.18)',
+        label: 'Grass / Ground / Other',
+        shortLabel: 'OTH',
+        badgeStyle: 'background: rgba(56, 189, 248, 0.15); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.40);'
+      };
+    }
+
     function renderMapDetections() {
       if (!liveMap || !mapResultLayer || typeof L === 'undefined') return;
       mapResultLayer.clearLayers();
@@ -6070,18 +6109,15 @@
       z.candidates.forEach(c => {
         if (!c.geo_bounds || c.geo_bounds.length !== 2) return;
         const isSel = c.candidate_id === activeCandidateId;
-        let stroke = '#34d399';
-        if (c.ares_badge === 'badge-danger') stroke = '#f43f5e';
-        else if (c.ares_badge === 'badge-warning') stroke = '#fbbf24';
-        else if (c.ares_badge === 'badge-info') stroke = '#38bdf8';
+        const cat = getCategoryStyle(c.predicted_change);
 
         const rect = L.rectangle(c.geo_bounds, {
-          color: isSel ? '#ffffff' : stroke,
+          color: isSel ? '#ffffff' : cat.color,
           weight: isSel ? 3.5 : 2,
-          fillColor: stroke,
+          fillColor: cat.color,
           fillOpacity: isSel ? 0.42 : 0.25
         }).bindPopup(
-          `<b>${c.candidate_id}</b><br>` +
+          `<b>${c.candidate_id}</b> (${cat.label})<br>` +
           `Class: ${c.predicted_change || 'change'} | Area: ${Number(c.area_m2 || 0).toLocaleString()} m²<br>` +
           `Conf: ${c.confidence.toFixed(3)} | Uncert: ${c.uncertainty.toFixed(3)}<br>` +
           `ARES: <b>${c.ares_recommendation}</b> (${c.ares_cost})`
@@ -6446,12 +6482,13 @@
       const list = document.getElementById('cand-list');
       list.innerHTML = '';
       candidates.forEach(c => {
+        const cat = getCategoryStyle(c.predicted_change);
         const row = document.createElement('div');
         row.className = `cand-item ${c.candidate_id === activeCandidateId ? 'active' : ''}`;
         row.dataset.id = c.candidate_id;
         row.innerHTML = `
           <div>
-            <strong>${c.candidate_id}</strong>
+            <strong>${c.candidate_id}</strong> <span style="padding:1px 5px;border-radius:4px;font-size:9px;font-weight:700;${cat.badgeStyle}">${cat.shortLabel}</span>
             <div style="font-size: 10px; color: var(--text-muted);">${c.area_ha} ha | ${c.transit_distance_m}m</div>
           </div>
           <span class="badge ${c.ares_badge}">${c.ares_recommendation.split(' ')[0]}</span>
@@ -6471,6 +6508,12 @@
         el.classList.toggle('active', el.dataset.id === candId);
       });
 
+      const cat = getCategoryStyle(cand.predicted_change);
+      const catEl = document.getElementById('sel-cand-cat');
+      if (catEl) {
+        catEl.textContent = cat.label;
+        catEl.setAttribute('style', `font-size: 10px; ${cat.badgeStyle}`);
+      }
       document.getElementById('sel-cand-id').textContent = cand.candidate_id;
       document.getElementById('sel-cand-area').textContent = `${cand.area_ha} ha (${cand.area_m2.toLocaleString()} m²)`;
       document.getElementById('sel-conf-val').textContent = cand.confidence.toFixed(3);
@@ -6503,8 +6546,9 @@
     function drawOverlay() {
       ctx.clearRect(0, 0, 512, 512);
       const z = db.zones[activeZoneKey];
+      const denseScene = (z.candidates || []).length > 15;
 
-      z.candidates.forEach(c => {
+      z.candidates.forEach((c, idx) => {
         const sx = 512 / (z.image_width || 512);
         const sy = 512 / (z.image_height || 512);
         const [rawXmin, rawYmin, rawXmax, rawYmax] = c.bbox_pixels;
@@ -6515,19 +6559,24 @@
         const w = xmax - xmin;
         const h = ymax - ymin;
         const isSelected = c.candidate_id === activeCandidateId;
-
-        ctx.strokeStyle = isSelected ? '#f43f5e' : '#38bdf8';
-        ctx.lineWidth = isSelected ? 3 : 1.5;
-        ctx.strokeRect(xmin, ymin, w, h);
+        const cat = getCategoryStyle(c.predicted_change);
 
         if (isSelected) {
-          ctx.fillStyle = 'rgba(244, 63, 94, 0.2)';
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 4;
+          ctx.strokeRect(xmin, ymin, w, h);
+          ctx.fillStyle = cat.fill;
           ctx.fillRect(xmin, ymin, w, h);
         }
 
-        ctx.fillStyle = isSelected ? '#f43f5e' : '#38bdf8';
-        ctx.font = '10px sans-serif';
-        ctx.fillText(c.candidate_id, xmin, Math.max(ymin - 3, 10));
+        ctx.strokeStyle = cat.color;
+        ctx.lineWidth = isSelected ? 2.2 : 1.6;
+        ctx.strokeRect(xmin, ymin, w, h);
+
+        ctx.fillStyle = cat.color;
+        ctx.font = isSelected ? 'bold 10px sans-serif' : '10px sans-serif';
+        const lbl = (!denseScene || isSelected) ? c.candidate_id : `${cat.shortLabel}#${idx + 1}`;
+        ctx.fillText(lbl, xmin, Math.max(ymin - 3, 10));
       });
     }
 

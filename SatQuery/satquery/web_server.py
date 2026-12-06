@@ -44,6 +44,7 @@ from satquery.data.live_map_fetcher import LiveMapImageryFetcher
 from satquery.pipeline import SatQueryPipeline
 from satquery.vision.deep_detector import DeepSiameseChangeDetector
 from satquery.vision.georeferencing import MissionGeoreferencer
+from satquery.vision.hybrid_detector import HybridEnhancedChangeDetector
 
 
 MAX_UPLOAD_IMAGE_DIM = 1024
@@ -133,18 +134,18 @@ class SatQueryUploadAnalyzer:
         vhr_exists = self.CHECKPOINT_PATHS["finetuned_vhr"].exists()
         base_deep_exists = self.CHECKPOINT_PATHS["deep_siamese"].exists()
 
-        if vhr_exists:
-            default_model = "finetuned_vhr"
-        elif base_deep_exists:
-            default_model = "deep_siamese"
-        else:
-            default_model = "baseline"
+        default_model = "hybrid_enhanced"
 
         return {
             "cuda_available": bool(HAS_TORCH and torch.cuda.is_available()),
             "device": self.device,
             "default_model": default_model,
             "models": {
+                "hybrid_enhanced": {
+                    "available": True,
+                    "path": str(self.CHECKPOINT_PATHS["finetuned_vhr"]) if vhr_exists else None,
+                    "label": "Enhanced Hybrid (VHR Neural + Building & Vehicle Detector)",
+                },
                 "finetuned_vhr": {
                     "available": vhr_exists,
                     "path": str(self.CHECKPOINT_PATHS["finetuned_vhr"]),
@@ -169,7 +170,14 @@ class SatQueryUploadAnalyzer:
         vhr_path = self.CHECKPOINT_PATHS["finetuned_vhr"]
         deep_path = self.CHECKPOINT_PATHS["deep_siamese"]
 
-        if choice in ("auto", "finetuned_vhr"):
+        if choice in ("auto", "hybrid_enhanced", "hybrid"):
+            if vhr_path.exists():
+                return "hybrid_enhanced", str(vhr_path), "hybrid_enhanced"
+            if deep_path.exists():
+                return "hybrid_enhanced", str(deep_path), "hybrid_enhanced"
+            return "hybrid_enhanced", None, "hybrid_enhanced"
+
+        if choice == "finetuned_vhr":
             if vhr_path.exists():
                 return "deep_siamese", str(vhr_path), "finetuned_vhr"
             if deep_path.exists():
@@ -479,7 +487,24 @@ class SatQueryUploadAnalyzer:
 
         with self._lock:
             detector = None
-            if model_type == "deep_siamese" and checkpoint_path is not None:
+            if model_type == "hybrid_enhanced":
+                deep_det = (
+                    self._get_cached_detector(
+                        checkpoint_path=checkpoint_path,
+                        threshold=threshold,
+                        min_pixel_area=min_pixel_area,
+                    )
+                    if checkpoint_path is not None
+                    else None
+                )
+                detector = HybridEnhancedChangeDetector(
+                    checkpoint_path=checkpoint_path,
+                    threshold=threshold,
+                    min_contour_area=min_pixel_area,
+                    device=self.device,
+                    deep_detector=deep_det,
+                )
+            elif model_type == "deep_siamese" and checkpoint_path is not None:
                 detector = self._get_cached_detector(
                     checkpoint_path=checkpoint_path,
                     threshold=threshold,
