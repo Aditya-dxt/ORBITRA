@@ -31,6 +31,7 @@ class DeepSiameseChangeDetector:
         min_contour_area: int = 20,
         device: str = "cpu",
         force_fallback: bool = False,
+        calibrate_weights: bool = False,
     ):
         """
         Args:
@@ -39,11 +40,13 @@ class DeepSiameseChangeDetector:
             min_contour_area: Minimum connected component area in pixels.
             device: 'cpu' or 'cuda' for PyTorch inference.
             force_fallback: If True, forces calibrated feature attention fallback even if weights exist.
+            calibrate_weights: If True, applies post-training CBAM & classification-head calibration.
         """
         self.threshold = threshold
         self.min_contour_area = min_contour_area
         self.device = device
         self.calibrator = ScoreCalibrator()
+        self.weight_calibrated = False
 
         self.checkpoint_path = None if force_fallback else find_checkpoint(checkpoint_path)
         self.model_info: Dict[str, Any] = {}
@@ -61,6 +64,8 @@ class DeepSiameseChangeDetector:
             try:
                 self.model = SiameseUNetAttention(pretrained=False)
                 self.model.load_pretrained_weights(self.checkpoint_path, device=self.device)
+                if calibrate_weights:
+                    self.apply_weight_calibration()
                 self.model.to(self.device)
                 self.model.eval()
                 self.use_pytorch = True
@@ -69,6 +74,32 @@ class DeepSiameseChangeDetector:
                 self.model = None
 
         self.mode = "pytorch_resnet34" if self.use_pytorch else "calibrated_feature_attention"
+
+    def apply_weight_calibration(
+        self,
+        attn_gain: float = 1.05,
+        head_scale: float = 1.10,
+        head_bias_shift: float = -0.08,
+    ) -> bool:
+        """Applies validated post-training weight refinements to CBAM attention and output head.
+
+        Adjusts CBAM spatial/channel attention gain and final 1x1 classification logits
+        (temperature scale + bias shift) without modifying backbone features or retraining.
+        """
+        if not TORCH_AVAILABLE or self.model is None or self.weight_calibrated:
+            return False
+        with torch.no_grad():
+            for name, param in self.model.named_parameters():
+                if "spatial_attn.0.weight" in name or "channel_attn.3.weight" in name:
+                    param.mul_(float(attn_gain))
+            if hasattr(self.model, "final_conv") and len(self.model.final_conv) >= 4:
+                out_head = self.model.final_conv[3]
+                if hasattr(out_head, "weight") and out_head.weight is not None:
+                    out_head.weight.mul_(float(head_scale))
+                if hasattr(out_head, "bias") and out_head.bias is not None:
+                    out_head.bias.mul_(float(head_scale)).add_(float(head_bias_shift))
+        self.weight_calibrated = True
+        return True
 
     def describe_execution_mode(self) -> str:
         """Human-readable explanation of whether PyTorch neural weights or fallback is active."""
@@ -107,8 +138,8 @@ class DeepSiameseChangeDetector:
         post_f = img_post.astype(np.float32) / 255.0 if img_post.dtype == np.uint8 else img_post.astype(np.float32)
         return pre_f, post_f
 
-    def _infer_pytorch(self, pre_f: np.ndarray, post_f: np.ndarray) -> np.ndarray:
-        """Run PyTorch Siamese ResNet-34 forward pass with multiple-of-32 padding."""
+    def _infer_pytorch(self, pre_f: np.ndarray, post_f: np.ndarray, tta: int = 1) -> np.ndarray:
+        """Run PyTorch Siamese ResNet-34 forward pass with multiple-of-32 padding and optional TTA."""
         h, w = pre_f.shape[:2]
         pad_h = (32 - (h % 32)) % 32
         pad_w = (32 - (w % 32)) % 32
@@ -127,9 +158,23 @@ class DeepSiameseChangeDetector:
         t_a = torch.from_numpy(norm_a.transpose(2, 0, 1)).unsqueeze(0).to(self.device)
         t_b = torch.from_numpy(norm_b.transpose(2, 0, 1)).unsqueeze(0).to(self.device)
 
+        tta_passes = max(1, int(tta))
         with torch.no_grad():
-            logits = self.model(t_a, t_b)
-            probs = torch.sigmoid(logits).squeeze().cpu().numpy()
+            prob_sum = torch.sigmoid(self.model(t_a, t_b))
+            actual_passes = 1
+            if tta_passes >= 2:
+                prob_h = torch.sigmoid(self.model(torch.flip(t_a, [3]), torch.flip(t_b, [3])))
+                prob_sum = prob_sum + torch.flip(prob_h, [3])
+                actual_passes += 1
+            if tta_passes >= 4:
+                prob_v = torch.sigmoid(self.model(torch.flip(t_a, [2]), torch.flip(t_b, [2])))
+                prob_sum = prob_sum + torch.flip(prob_v, [2])
+                prob_r = torch.sigmoid(
+                    self.model(torch.rot90(t_a, 2, [2, 3]), torch.rot90(t_b, 2, [2, 3]))
+                )
+                prob_sum = prob_sum + torch.rot90(prob_r, 2, [2, 3])
+                actual_passes += 2
+            probs = (prob_sum / float(actual_passes)).squeeze().cpu().numpy()
 
         if probs.shape[:2] != (h + pad_h, w + pad_w):
             probs = cv2.resize(probs, (w + pad_w, h + pad_h), interpolation=cv2.INTER_LINEAR)
@@ -172,7 +217,7 @@ class DeepSiameseChangeDetector:
         return np.clip(smoothed, 0.0, 1.0)
 
     def detect_changes(
-        self, img_pre: np.ndarray, img_post: np.ndarray
+        self, img_pre: np.ndarray, img_post: np.ndarray, tta: int = 1
     ) -> Tuple[np.ndarray, np.ndarray]:
         """Detect bi-temporal changes and return continuous probability heatmap and binary mask.
 
@@ -183,7 +228,7 @@ class DeepSiameseChangeDetector:
         pre_f, post_f = self.preprocess_pair(img_pre, img_post)
 
         if self.use_pytorch and self.model is not None:
-            heatmap = self._infer_pytorch(pre_f, post_f)
+            heatmap = self._infer_pytorch(pre_f, post_f, tta=tta)
         else:
             heatmap = self._infer_calibrated_attention(pre_f, post_f)
 

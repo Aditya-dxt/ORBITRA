@@ -497,12 +497,30 @@ class SatQueryUploadAnalyzer:
                     if checkpoint_path is not None
                     else None
                 )
+                base_ckpt = self.CHECKPOINT_PATHS.get("deep_siamese")
+                base_ckpt_str = (
+                    str(base_ckpt)
+                    if base_ckpt is not None and base_ckpt.exists() and str(base_ckpt) != checkpoint_path
+                    else None
+                )
+                base_det = (
+                    self._get_cached_detector(
+                        checkpoint_path=base_ckpt_str,
+                        threshold=threshold,
+                        min_pixel_area=min_pixel_area,
+                    )
+                    if base_ckpt_str is not None
+                    else None
+                )
                 detector = HybridEnhancedChangeDetector(
                     checkpoint_path=checkpoint_path,
                     threshold=threshold,
                     min_contour_area=min_pixel_area,
                     device=self.device,
                     deep_detector=deep_det,
+                    base_checkpoint_path=base_ckpt_str,
+                    base_detector=base_det,
+                    calibrate_weights=True,
                 )
             elif model_type == "deep_siamese" and checkpoint_path is not None:
                 detector = self._get_cached_detector(

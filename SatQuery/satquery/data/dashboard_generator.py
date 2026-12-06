@@ -363,7 +363,7 @@ class MissionDashboardGenerator:
                 </div>
                 <div>
                   <label style="display: block; font-size: 10px; color: #94a3b8; margin-bottom: 2px;">Thresh</label>
-                  <input id="map-thresh" type="number" min="0.15" max="0.85" step="0.05" value="0.40" class="map-ctrl-input" />
+                  <input id="map-thresh" type="number" min="0.15" max="0.85" step="0.05" value="0.45" class="map-ctrl-input" />
                 </div>
               </div>
               <div style="display: flex; gap: 6px; margin-top: 2px;">
@@ -990,7 +990,7 @@ __ORBITRA_DATA_JSON__
           max_cloud: parseFloat(document.getElementById('map-cloud').value) || 15,
           model: document.getElementById('map-model').value || 'hybrid_enhanced',
           policy: document.getElementById('map-policy').value || 'B2',
-          threshold: parseFloat(document.getElementById('map-thresh').value) || 0.40,
+          threshold: parseFloat(document.getElementById('map-thresh').value) || 0.45,
           min_pixel_area: 10,
           zone_name: 'Live Map AOI'
         };

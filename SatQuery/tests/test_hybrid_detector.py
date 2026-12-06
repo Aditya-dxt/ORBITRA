@@ -72,6 +72,52 @@ class TestHybridDetectorAndClassifier(unittest.TestCase):
         cat_g, _ = cls.classify_patch(dry, grass, gsd_meters=0.5)
         self.assertIn(cat_g, ("natural_variation", "vegetation_clearing"))
 
+        # 4. Bright building constructed on top of green grass must still classify as building
+        roof = grass.copy()
+        roof[8:52, 8:52, :] = [230, 232, 236]
+        roof[12:48:6, 12:48, :] = [70, 90, 125]
+        cat_r, _ = cls.classify_patch(grass, roof, gsd_meters=0.5)
+        self.assertEqual(cat_r, "urban_building_construction")
+
+    def test_hybrid_suppresses_subpixel_jitter_and_nodata_strips(self):
+        rng = np.random.default_rng(42)
+        base = rng.integers(50, 140, size=(128, 128, 3), dtype=np.uint8)
+        # Apply 1.2 px translation to simulate Esri/satellite co-registration jitter
+        import cv2
+
+        m = np.float32([[1.0, 0.0, 1.2], [0.0, 1.0, -0.8]])
+        shifted = cv2.warpAffine(base, m, (128, 128), borderMode=cv2.BORDER_REFLECT_101)
+
+        det = HybridEnhancedChangeDetector(checkpoint_path=None, threshold=0.45, min_contour_area=12, device="cpu")
+        _, mask = det.detect_changes(base, shifted)
+        # Almost nothing should fire after phase-correlation alignment
+        self.assertLess(float(np.mean(mask > 0)), 0.02)
+
+        # Flat grey missing-tile block should be suppressed by valid tile mask
+        post_nodata = base.copy()
+        post_nodata[:, 100:128, :] = 128
+        _, mask_nd = det.detect_changes(base, post_nodata)
+        self.assertEqual(int(np.count_nonzero(mask_nd[:, 100:128])), 0)
+
+    def test_weight_calibration_updates_attention_and_head_tensors(self):
+        from satquery.vision.deep_detector import DeepSiameseChangeDetector
+        from satquery.models.siamese_unet import TORCH_AVAILABLE, SiameseUNetAttention
+
+        if not TORCH_AVAILABLE:
+            self.skipTest("PyTorch not available")
+
+        det = DeepSiameseChangeDetector(force_fallback=True, device="cpu")
+        det.model = SiameseUNetAttention(pretrained=False)
+        det.use_pytorch = True
+        bias_before = float(det.model.final_conv[3].bias.detach().item())
+        applied = det.apply_weight_calibration(attn_gain=1.05, head_scale=1.10, head_bias_shift=-0.08)
+        self.assertTrue(applied)
+        self.assertTrue(det.weight_calibrated)
+        bias_after = float(det.model.final_conv[3].bias.detach().item())
+        self.assertAlmostEqual(bias_after, bias_before * 1.10 - 0.08, places=5)
+        # Re-calling is idempotent
+        self.assertFalse(det.apply_weight_calibration())
+
 
 if __name__ == "__main__":
     unittest.main()
