@@ -157,96 +157,235 @@ class MissionDashboardGenerator:
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <style>
     :root {
-      --bg-dark: #0a0f1d;
-      --card-bg: #11192e;
-      --card-border: #1e293b;
+      --bg-dark: #060b16;
+      --bg-elevated: #0c1324;
+      --card-bg: rgba(15, 23, 42, 0.88);
+      --card-solid: #0f172a;
+      --card-border: rgba(56, 189, 248, 0.16);
+      --border-subtle: rgba(148, 163, 184, 0.14);
       --accent-blue: #38bdf8;
+      --accent-cyan: #0ea5e9;
       --accent-emerald: #34d399;
       --accent-amber: #fbbf24;
       --accent-rose: #f43f5e;
       --text-main: #f8fafc;
       --text-muted: #94a3b8;
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { background-color: var(--bg-dark); color: var(--text-main); min-height: 100vh; display: flex; flex-direction: column; }
-    header { background: rgba(17, 25, 46, 0.9); backdrop-filter: blur(12px); border-bottom: 1px solid var(--card-border); padding: 12px 24px; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 100; }
-    .brand { display: flex; align-items: center; gap: 12px; }
-    .brand-icon { background: linear-gradient(135deg, #0284c7, #38bdf8); width: 36px; height: 36px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 18px; color: white; }
-    .nav-corridors { display: flex; gap: 8px; }
-    .corridor-btn { background: #1e293b; color: var(--text-muted); border: 1px solid transparent; padding: 6px 14px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.2s; }
-    .corridor-btn:hover { background: #283548; color: var(--text-main); }
-    .corridor-btn.active { background: #0284c7; color: white; border-color: var(--accent-blue); box-shadow: 0 0 12px rgba(56, 189, 248, 0.35); }
-    .badge { padding: 4px 10px; border-radius: 12px; font-size: 11px; font-weight: 600; display: inline-flex; align-items: center; gap: 5px; }
-    .badge-success { background: rgba(52, 211, 153, 0.15); color: var(--accent-emerald); border: 1px solid rgba(52, 211, 153, 0.3); }
-    .badge-info { background: rgba(56, 189, 248, 0.15); color: var(--accent-blue); border: 1px solid rgba(56, 189, 248, 0.3); }
-    .badge-warning { background: rgba(251, 191, 36, 0.15); color: var(--accent-amber); border: 1px solid rgba(251, 191, 36, 0.3); }
-    .badge-danger { background: rgba(244, 63, 94, 0.15); color: var(--accent-rose); border: 1px solid rgba(244, 63, 94, 0.3); }
-    main { display: grid; grid-template-columns: 1fr 380px; gap: 16px; padding: 16px 24px; flex: 1; max-width: 1600px; margin: 0 auto; width: 100%; }
-    .viewport-card, .inspector-card, .drawer-card { background: var(--card-bg); border: 1px solid var(--card-border); border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; }
-    .drawer-card { grid-column: 1 / -1; margin-top: 8px; }
-    .viewport-toolbar { padding: 10px 16px; background: #0f172a; border-bottom: 1px solid var(--card-border); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
-    .view-modes { display: flex; background: #1e293b; border-radius: 6px; padding: 2px; }
-    .mode-tab { padding: 5px 12px; font-size: 11px; font-weight: 600; color: var(--text-muted); cursor: pointer; border-radius: 4px; border: none; background: transparent; }
-    .mode-tab.active { background: #0284c7; color: white; }
-    .viewport-canvas-container { position: relative; width: 100%; height: 540px; background: #050811; display: flex; align-items: center; justify-content: center; }
-    #viewer-stage { position: relative; width: 512px; height: 512px; box-shadow: 0 8px 32px rgba(0,0,0,0.6); border-radius: 4px; overflow: hidden; user-select: none; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    *::-webkit-scrollbar { width: 6px; height: 6px; }
+    *::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.5); }
+    *::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.28); border-radius: 999px; }
+    *::-webkit-scrollbar-thumb:hover { background: rgba(56, 189, 248, 0.45); }
+
+    body {
+      background:
+        radial-gradient(circle at 12% 0%, rgba(14, 165, 233, 0.12), transparent 36%),
+        radial-gradient(circle at 88% 8%, rgba(16, 185, 129, 0.08), transparent 34%),
+        var(--bg-dark);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      font-variant-numeric: tabular-nums;
+    }
+
+    header.app-header {
+      background: rgba(8, 14, 28, 0.90);
+      backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 10px 22px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      flex-wrap: wrap;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .brand { display: flex; align-items: center; gap: 11px; }
+    .brand-icon {
+      background: linear-gradient(135deg, #0284c7, #38bdf8);
+      width: 36px; height: 36px; border-radius: 9px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 17px; color: white;
+      box-shadow: 0 4px 14px rgba(56, 189, 248, 0.35);
+    }
+    .app-nav {
+      display: flex;
+      background: rgba(15, 23, 42, 0.9);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 3px;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+    .app-nav-tab {
+      background: transparent;
+      color: var(--text-muted);
+      border: 1px solid transparent;
+      border-radius: 7px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.18s ease;
+    }
+    .app-nav-tab:hover { color: var(--text-main); background: rgba(56, 189, 248, 0.08); }
+    .app-nav-tab.active {
+      background: linear-gradient(135deg, #0284c7, #0ea5e9);
+      color: #ffffff;
+      box-shadow: 0 2px 10px rgba(14, 165, 233, 0.38);
+    }
+
+    .app-page { display: none; flex: 1; max-width: 1620px; width: 100%; margin: 0 auto; padding: 14px 22px 24px; }
+    .app-page.active { display: block; animation: fadeSlideIn 0.18s ease-out; }
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .ops-subbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+      padding: 8px 12px;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+    }
+    .nav-corridors { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .corridor-btn { background: #16223a; color: var(--text-muted); border: 1px solid rgba(148, 163, 184, 0.15); padding: 5px 11px; border-radius: 7px; font-size: 11px; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+    .corridor-btn:hover { background: #223252; color: var(--text-main); }
+    .corridor-btn.active { background: #0284c7; color: white; border-color: var(--accent-blue); box-shadow: 0 0 12px rgba(56, 189, 248, 0.30); }
+    .mini-kpi-strip { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .mini-kpi { background: #091020; border: 1px solid var(--border-subtle); border-radius: 7px; padding: 4px 10px; font-size: 11px; color: var(--text-muted); display: inline-flex; align-items: center; gap: 5px; }
+    .mini-kpi b { color: var(--text-main); font-weight: 700; }
+
+    .badge { padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 600; display: inline-flex; align-items: center; gap: 5px; }
+    .badge-success { background: rgba(52, 211, 153, 0.14); color: var(--accent-emerald); border: 1px solid rgba(52, 211, 153, 0.32); }
+    .badge-info { background: rgba(56, 189, 248, 0.14); color: var(--accent-blue); border: 1px solid rgba(56, 189, 248, 0.32); }
+    .badge-warning { background: rgba(251, 191, 36, 0.14); color: var(--accent-amber); border: 1px solid rgba(251, 191, 36, 0.32); }
+    .badge-danger { background: rgba(244, 63, 94, 0.15); color: var(--accent-rose); border: 1px solid rgba(244, 63, 94, 0.35); }
+
+    main { display: grid; grid-template-columns: 1fr 385px; gap: 16px; width: 100%; }
+    @media (max-width: 1080px) { main { grid-template-columns: 1fr; } }
+
+    .viewport-card, .inspector-card, .glass-card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.32);
+    }
+    .glass-card-body { padding: 16px 18px; }
+    .page-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 16px; }
+    .page-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+    @media (max-width: 1024px) { .page-grid-4, .page-grid-2 { grid-template-columns: 1fr; } }
+    .stat-card { background: var(--card-bg); border: 1px solid var(--border-subtle); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px; }
+    .stat-k { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; font-weight: 600; }
+    .stat-v { font-size: 22px; font-weight: 800; color: var(--text-main); }
+    .stat-sub { font-size: 11px; color: var(--text-muted); }
+
+    .viewport-toolbar { padding: 10px 14px; background: rgba(9, 15, 30, 0.96); border-bottom: 1px solid var(--border-subtle); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
+    .view-modes { display: flex; background: #16223a; border-radius: 7px; padding: 3px; gap: 2px; flex-wrap: wrap; }
+    .mode-tab { padding: 5px 11px; font-size: 11px; font-weight: 600; color: var(--text-muted); cursor: pointer; border-radius: 5px; border: none; background: transparent; transition: all 0.15s; }
+    .mode-tab:hover { color: #ffffff; }
+    .mode-tab.active { background: #0284c7; color: white; box-shadow: 0 2px 8px rgba(2, 132, 199, 0.4); }
+    .viewport-canvas-container { position: relative; width: 100%; height: 560px; background: #04070f; display: flex; align-items: center; justify-content: center; }
+    #viewer-stage { position: relative; width: 512px; height: 512px; box-shadow: 0 12px 36px rgba(0,0,0,0.75); border-radius: 8px; overflow: hidden; user-select: none; border: 1px solid rgba(148, 163, 184, 0.16); }
     .stage-layer { position: absolute; top: 0; left: 0; width: 512px; height: 512px; pointer-events: none; }
     #pre-layer { z-index: 1; }
     #post-layer { z-index: 2; }
     #heatmap-layer { z-index: 3; opacity: 0; mix-blend-mode: screen; }
     #mask-layer { z-index: 4; opacity: 0; mix-blend-mode: lighten; }
     #overlay-canvas { position: absolute; top: 0; left: 0; width: 512px; height: 512px; z-index: 5; cursor: crosshair; }
-    .swipe-divider { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--accent-blue); box-shadow: 0 0 8px var(--accent-blue); z-index: 6; pointer-events: none; }
-    .swipe-handle { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 26px; height: 26px; border-radius: 50%; background: var(--accent-blue); border: 2px solid white; display: flex; align-items: center; justify-content: center; color: #0f172a; font-size: 11px; }
-    .viewport-footer { padding: 10px 16px; background: #0f172a; border-top: 1px solid var(--card-border); display: flex; justify-content: space-between; font-size: 11px; color: var(--text-muted); }
-    .inspector-header { padding: 14px 16px; background: #0f172a; border-bottom: 1px solid var(--card-border); }
-    .selected-candidate-panel { padding: 16px; border-bottom: 1px solid var(--card-border); background: rgba(30, 41, 59, 0.4); }
+    .swipe-divider { position: absolute; top: 0; bottom: 0; width: 2px; background: var(--accent-blue); box-shadow: 0 0 10px var(--accent-blue); z-index: 6; pointer-events: none; }
+    .swipe-handle { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 28px; height: 28px; border-radius: 50%; background: var(--accent-blue); border: 2px solid white; display: flex; align-items: center; justify-content: center; color: #0f172a; font-size: 11px; }
+    .viewport-footer { padding: 9px 14px; background: rgba(9, 15, 30, 0.96); border-top: 1px solid var(--border-subtle); display: flex; justify-content: space-between; font-size: 11px; color: var(--text-muted); flex-wrap: wrap; gap: 8px; }
+    .inspector-header { padding: 13px 16px; background: rgba(9, 15, 30, 0.96); border-bottom: 1px solid var(--border-subtle); }
+    .selected-candidate-panel { padding: 14px 16px; border-bottom: 1px solid var(--border-subtle); background: rgba(20, 31, 56, 0.42); }
     .meter-block { margin-bottom: 10px; }
     .meter-label { display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 4px; }
-    .meter-track { width: 100%; height: 6px; background: #0f172a; border-radius: 3px; overflow: hidden; }
+    .meter-track { width: 100%; height: 6px; background: #091020; border-radius: 3px; overflow: hidden; }
     .meter-fill-conf { height: 100%; background: linear-gradient(90deg, #38bdf8, #34d399); width: 0%; transition: width 0.3s; }
     .meter-fill-unc { height: 100%; background: linear-gradient(90deg, #fbbf24, #f43f5e); width: 0%; transition: width 0.3s; }
-    .telemetry-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
-    .tele-item { background: #0f172a; padding: 6px 10px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.05); }
-    .tele-k { font-size: 10px; color: var(--text-muted); text-transform: uppercase; }
-    .tele-v { font-size: 12px; font-weight: 600; color: var(--text-main); }
-    .ares-action-box { margin-top: 12px; padding: 10px; border-radius: 8px; background: #0f172a; border: 1px solid var(--card-border); }
-    .cand-table-scroll { flex: 1; max-height: 250px; overflow-y: auto; }
-    .cand-item { padding: 8px 16px; border-bottom: 1px solid rgba(255,255,255,0.04); display: flex; justify-content: space-between; align-items: center; cursor: pointer; font-size: 12px; }
+    .telemetry-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+    .tele-item { background: #091020; padding: 7px 10px; border-radius: 7px; border: 1px solid rgba(148, 163, 184, 0.1); }
+    .tele-k { font-size: 9px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+    .tele-v { font-size: 12px; font-weight: 700; color: var(--text-main); margin-top: 2px; }
+    .ares-action-box { margin-top: 10px; padding: 10px 12px; border-radius: 8px; background: #091020; border: 1px solid var(--card-border); }
+    .cand-table-scroll { flex: 1; max-height: 280px; overflow-y: auto; }
+    .cand-item { padding: 9px 14px; border-bottom: 1px solid rgba(255,255,255,0.04); display: flex; justify-content: space-between; align-items: center; cursor: pointer; font-size: 12px; transition: background 0.15s; }
     .cand-item:hover { background: rgba(56, 189, 248, 0.08); }
-    .cand-item.active { background: rgba(56, 189, 248, 0.2); border-left: 3px solid var(--accent-blue); }
-    .drawer-tabs { display: flex; background: #0f172a; border-bottom: 1px solid var(--card-border); }
-    .d-tab { padding: 10px 20px; font-size: 12px; font-weight: 600; color: var(--text-muted); cursor: pointer; background: transparent; border: none; }
-    .d-tab.active { color: var(--accent-blue); border-bottom: 2px solid var(--accent-blue); background: var(--card-bg); }
-    .drawer-content { padding: 16px 20px; font-size: 12px; }
-    .drawer-pane { display: none; }
-    .drawer-pane.active { display: block; }
+    .cand-item.active { background: rgba(56, 189, 248, 0.18); border-left: 3px solid var(--accent-blue); }
+
     table.data-table { width: 100%; border-collapse: collapse; font-size: 11px; }
-    table.data-table th { background: #0f172a; padding: 8px 12px; color: var(--text-muted); border-bottom: 1px solid var(--card-border); text-align: left; }
-    table.data-table td { padding: 8px 12px; border-bottom: 1px solid rgba(255,255,255,0.05); }
+    table.data-table th { background: rgba(9, 15, 30, 0.96); padding: 9px 12px; color: var(--text-muted); border-bottom: 1px solid var(--border-subtle); text-align: left; font-weight: 700; text-transform: uppercase; font-size: 10px; letter-spacing: 0.04em; }
+    table.data-table td { padding: 9px 12px; border-bottom: 1px solid rgba(255,255,255,0.05); }
+    table.data-table tbody tr:hover { background: rgba(56, 189, 248, 0.06); }
+    .btn-pill { background: #16223a; color: #e2e8f0; border: 1px solid rgba(148, 163, 184, 0.25); border-radius: 8px; padding: 7px 13px; font-size: 11px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; transition: all 0.16s; text-decoration: none; }
+    .btn-pill:hover { background: #223252; border-color: rgba(56, 189, 248, 0.45); color: #ffffff; }
+    .btn-pill.primary { background: linear-gradient(135deg, #0284c7, #2563eb); border-color: rgba(56, 189, 248, 0.55); color: #ffffff; }
+    .btn-pill.emerald { background: linear-gradient(135deg, #059669, #10b981); border-color: rgba(52, 211, 153, 0.55); color: #ffffff; }
   </style>
 </head>
 <body>
-  <header>
+  <header class="app-header">
     <div class="brand">
       <div class="brand-icon"><i class="fa-solid fa-satellite"></i></div>
       <div class="brand-text">
-        <h1 style="font-size: 16px; font-weight: 700;">ORBITRA MISSION CONTROL</h1>
-        <p style="font-size: 11px; color: var(--text-muted);">SatQuery Vision & Spatial Verification Engine | Schema v1.0.0</p>
+        <h1 style="font-size: 15px; font-weight: 800; letter-spacing: 0.02em;">ORBITRA MISSION CONTROL</h1>
+        <p style="font-size: 11px; color: var(--text-muted);">SatQuery Vision Engine &amp; ARES Autonomy | v1.0.0</p>
       </div>
     </div>
-    <div class="nav-corridors" id="corridor-nav"></div>
-    <div style="display: flex; gap: 8px; align-items: center;">
-      <button id="btn-open-map" type="button" onclick="openLiveMapView()" style="background: linear-gradient(135deg, #059669, #10b981); color: #ffffff; border: 1px solid rgba(52, 211, 153, 0.55); border-radius: 8px; padding: 7px 14px; font-size: 12px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 2px 10px rgba(16, 185, 129, 0.32);">
-        <i class="fa-solid fa-earth-asia"></i> Map Studio
+
+    <nav class="app-nav" aria-label="ORBITRA Pages">
+      <button type="button" class="app-nav-tab active" data-page="page-operations" onclick="switchPage('page-operations')">
+        <i class="fa-solid fa-earth-asia"></i> Operations &amp; Live Map
       </button>
-      <button id="btn-open-upload" type="button" onclick="openUploadModal()" style="background: linear-gradient(135deg, #0284c7, #2563eb); color: #ffffff; border: 1px solid rgba(56, 189, 248, 0.55); border-radius: 8px; padding: 7px 14px; font-size: 12px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; box-shadow: 0 2px 10px rgba(37, 99, 235, 0.35);">
-        <i class="fa-solid fa-cloud-arrow-up"></i> Upload T1 / T2
+      <button type="button" class="app-nav-tab" data-page="page-ares" onclick="switchPage('page-ares')">
+        <i class="fa-solid fa-bolt"></i> ARES Triage &amp; Energy
       </button>
-      <span id="header-ece-badge" class="badge badge-success"><i class="fa-solid fa-check"></i> ECE: 0.0557 (Calibrated)</span>
-      <span id="header-gsd-badge" class="badge badge-info"><i class="fa-solid fa-crosshairs"></i> 10m GSD (Sentinel-2)</span>
+      <button type="button" class="app-nav-tab" data-page="page-models" onclick="switchPage('page-models')">
+        <i class="fa-solid fa-brain"></i> Models &amp; Calibration
+      </button>
+      <button type="button" class="app-nav-tab" data-page="page-studio" onclick="switchPage('page-studio')">
+        <i class="fa-solid fa-layer-group"></i> Upload &amp; GIS Hub
+      </button>
+    </nav>
+
+    <div style="display: flex; gap: 7px; align-items: center; flex-wrap: wrap;">
+      <span id="server-live-pill" class="badge badge-info"><i class="fa-solid fa-server"></i> Standalone</span>
+      <span id="header-ece-badge" class="badge badge-success"><i class="fa-solid fa-check"></i> ECE: 0.0557</span>
+      <span id="header-gsd-badge" class="badge badge-info"><i class="fa-solid fa-crosshairs"></i> 10m GSD</span>
+      <button id="btn-open-map" type="button" onclick="openLiveMapView()" class="btn-pill emerald">
+        <i class="fa-solid fa-map-location-dot"></i> Map
+      </button>
+      <button id="btn-open-upload" type="button" onclick="openUploadModal()" class="btn-pill primary">
+        <i class="fa-solid fa-cloud-arrow-up"></i> Upload
+      </button>
     </div>
   </header>
+
+  <section id="page-operations" class="app-page active">
+    <div class="ops-subbar">
+      <div class="nav-corridors" id="corridor-nav"></div>
+      <div class="mini-kpi-strip">
+        <span class="mini-kpi"><i class="fa-solid fa-crosshairs" style="color: var(--accent-blue);"></i> Targets: <b id="kpi-ops-count">0</b></span>
+        <span class="mini-kpi"><i class="fa-solid fa-vector-square" style="color: var(--accent-emerald);"></i> Area: <b id="kpi-ops-ha">0 ha</b></span>
+        <span class="mini-kpi"><i class="fa-solid fa-gauge-high" style="color: var(--accent-amber);"></i> Mean Conf: <b id="kpi-ops-conf">0.00</b></span>
+        <span class="mini-kpi"><i class="fa-solid fa-shield-halved" style="color: var(--accent-emerald);"></i> Policy: <b id="kpi-ops-policy">B2</b></span>
+      </div>
+    </div>
 
   <main>
     <div class="viewport-card">
@@ -424,110 +563,15 @@ class MissionDashboardGenerator:
           </table>
         </div>
       </div>
-
-      <div id="upload-modal" style="display: none; position: fixed; inset: 0; z-index: 9999; background: rgba(2, 6, 23, 0.82); backdrop-filter: blur(6px); align-items: center; justify-content: center; padding: 16px;">
-        <style>
-          #upload-modal .up-card { width: 100%; max-width: 820px; max-height: 92vh; overflow-y: auto; background: #0f172a; border: 1px solid rgba(56, 189, 248, 0.35); border-radius: 14px; padding: 20px 22px; color: #e2e8f0; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65); }
-          #upload-modal .up-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 12px; }
-          #upload-modal .up-drop { border: 2px dashed rgba(148, 163, 184, 0.35); border-radius: 10px; padding: 12px; text-align: center; background: rgba(30, 41, 59, 0.55); cursor: pointer; transition: border-color 0.2s, background 0.2s; }
-          #upload-modal .up-drop:hover, #upload-modal .up-drop.dragover { border-color: #38bdf8; background: rgba(56, 189, 248, 0.1); }
-          #upload-modal .up-thumb { width: 100%; height: 155px; object-fit: contain; background: #020617; border-radius: 6px; margin-top: 8px; display: none; border: 1px solid rgba(148, 163, 184, 0.2); }
-          #upload-modal .up-ctrl { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 14px; }
-          #upload-modal label { display: block; font-size: 11px; color: #94a3b8; margin-bottom: 4px; font-weight: 600; }
-          #upload-modal input[type="text"], #upload-modal input[type="number"], #upload-modal select { width: 100%; background: #1e293b; color: #f8fafc; border: 1px solid #334155; border-radius: 6px; padding: 6px 8px; font-size: 12px; box-sizing: border-box; }
-          @media (max-width: 720px) { #upload-modal .up-grid, #upload-modal .up-ctrl { grid-template-columns: 1fr; } }
-        </style>
-        <div class="up-card">
-          <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(148, 163, 184, 0.2); padding-bottom: 10px;">
-            <div>
-              <h2 style="margin: 0; font-size: 16px; color: #f8fafc;"><i class="fa-solid fa-images" style="color: #38bdf8;"></i> Analyze Custom Past (T1) &amp; Present (T2) Images</h2>
-              <p style="margin: 3px 0 0; font-size: 11px; color: #94a3b8;">Runs live SatQuery change detection, calibration, georeferencing, and ARES autonomous triage.</p>
-            </div>
-            <button type="button" onclick="closeUploadModal()" style="background: transparent; border: none; color: #94a3b8; font-size: 18px; cursor: pointer;">&times;</button>
-          </div>
-
-          <div id="server-status-banner" style="margin-top: 12px; padding: 9px 12px; border-radius: 8px; font-size: 12px; background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.3); color: #bae6fd; display: flex; justify-content: space-between; align-items: center; gap: 10px;">
-            <span id="server-status-text"><i class="fa-solid fa-circle-notch fa-spin"></i> Checking local SatQuery live server...</span>
-            <button type="button" onclick="checkServerHealth()" style="background: #1e293b; color: #e2e8f0; border: 1px solid #475569; border-radius: 6px; padding: 4px 10px; font-size: 11px; cursor: pointer;">Retry</button>
-          </div>
-
-          <div class="up-grid">
-            <div class="up-drop" id="drop-t1" onclick="document.getElementById('file-t1').click()">
-              <input id="file-t1" type="file" accept="image/*,.tif,.tiff" style="display: none;" />
-              <div style="font-size: 12px; font-weight: 700; color: #38bdf8;"><i class="fa-solid fa-clock-rotate-left"></i> 1. Past Image (T1 / Before)</div>
-              <div id="info-t1" style="font-size: 11px; color: #94a3b8; margin-top: 4px;">Click or drag PNG / JPG / TIF here</div>
-              <img id="preview-t1" class="up-thumb" alt="T1 Preview" />
-            </div>
-            <div class="up-drop" id="drop-t2" onclick="document.getElementById('file-t2').click()">
-              <input id="file-t2" type="file" accept="image/*,.tif,.tiff" style="display: none;" />
-              <div style="font-size: 12px; font-weight: 700; color: #22c55e;"><i class="fa-solid fa-bolt"></i> 2. Present Image (T2 / After)</div>
-              <div id="info-t2" style="font-size: 11px; color: #94a3b8; margin-top: 4px;">Click or drag PNG / JPG / TIF here</div>
-              <img id="preview-t2" class="up-thumb" alt="T2 Preview" />
-            </div>
-          </div>
-
-          <div class="up-ctrl">
-            <div>
-              <label for="up-model">Detection Model</label>
-              <select id="up-model">
-                <option value="hybrid_enhanced" selected>Enhanced Hybrid (VHR + Building &amp; Vehicle)</option>
-                <option value="finetuned_vhr">Fine-Tuned VHR Siamese (CDD_Real)</option>
-                <option value="deep_siamese">Siamese ResNet34-UNet (Building)</option>
-                <option value="baseline">Differential Baseline (No GPU Needed)</option>
-              </select>
-            </div>
-            <div>
-              <label for="up-threshold">Change Threshold: <span id="up-threshold-val" style="color: #38bdf8;">0.40</span></label>
-              <input id="up-threshold" type="range" min="0.15" max="0.85" step="0.01" value="0.40" style="width: 100%; margin-top: 6px;" oninput="document.getElementById('up-threshold-val').textContent=this.value" />
-            </div>
-            <div>
-              <label for="up-min-area">Min Region Area (px)</label>
-              <input id="up-min-area" type="number" min="4" max="2000" value="15" title="Use 8-15 px for vehicles/small targets, 25-60 px for large buildings" />
-            </div>
-            <div>
-              <label for="up-policy">ARES Triage Policy</label>
-              <select id="up-policy">
-                <option value="B2" selected>B2 - Adaptive Computation</option>
-                <option value="B3">B3 - Joint Benefit / Energy</option>
-                <option value="B4">B4 - Greedy Benefit / Energy</option>
-                <option value="B1">B1 - Uncertainty First</option>
-                <option value="B0">B0 - Fixed Pass Baseline</option>
-              </select>
-            </div>
-            <div>
-              <label for="up-battery">Drone Battery (Wh)</label>
-              <input id="up-battery" type="number" min="1" max="500" step="0.5" value="18.0" />
-            </div>
-            <div>
-              <label for="up-gsd">Ground Sample Distance (m/px)</label>
-              <input id="up-gsd" type="number" min="0.02" max="100" step="0.05" value="0.5" />
-            </div>
-          </div>
-
-          <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 12px; gap: 10px; flex-wrap: wrap;">
-            <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
-              <input id="up-zone-name" type="text" value="Custom Upload Analysis" style="width: 210px;" placeholder="Mission / Zone Title" />
-              <label style="display: inline-flex; align-items: center; gap: 6px; margin: 0; cursor: pointer; color: #cbd5e1;">
-                <input id="up-human-review" type="checkbox" checked /> Allow ARES Human Review
-              </label>
-            </div>
-            <div style="display: flex; gap: 8px; align-items: center;">
-              <button type="button" onclick="applyTargetPreset(8, 0.38, 0.3)" style="background: #1e293b; color: #cbd5e1; border: 1px solid #475569; border-radius: 6px; padding: 6px 10px; font-size: 11px; cursor: pointer;">Vehicle / Fine Preset</button>
-              <button type="button" onclick="applyTargetPreset(25, 0.45, 10.0)" style="background: #1e293b; color: #cbd5e1; border: 1px solid #475569; border-radius: 6px; padding: 6px 10px; font-size: 11px; cursor: pointer;">Sentinel-2 Building Preset</button>
-              <button id="btn-run-analysis" type="button" onclick="runCustomAnalysis()" style="background: linear-gradient(135deg, #059669, #10b981); color: #ffffff; border: none; border-radius: 8px; padding: 8px 16px; font-size: 12px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
-                <i class="fa-solid fa-play"></i> Detect Changes &amp; Run ARES
-              </button>
-            </div>
-          </div>
-          <div id="upload-error-box" style="display: none; margin-top: 10px; padding: 8px 12px; border-radius: 6px; background: rgba(239, 68, 68, 0.16); border: 1px solid rgba(239, 68, 68, 0.45); color: #fecaca; font-size: 12px;"></div>
-        </div>
-      </div>
     </div>
 
     <div class="inspector-card">
-      <div class="inspector-header">
-        <h2 style="font-size: 14px; color: var(--accent-blue);"><i class="fa-solid fa-bullseye"></i> Candidate Verification</h2>
-        <p style="font-size: 11px; color: var(--text-muted);">Telemetry, Entropy Uncertainty & ARES Triage</p>
+      <div class="inspector-header" style="display:flex; justify-content:space-between; align-items:center;">
+        <div>
+          <h2 style="font-size: 14px; color: var(--accent-blue);"><i class="fa-solid fa-bullseye"></i> Candidate Verification</h2>
+          <p style="font-size: 11px; color: var(--text-muted);">Telemetry, Entropy Uncertainty &amp; ARES Triage</p>
+        </div>
+        <button type="button" class="btn-pill" style="padding:4px 9px; font-size:10px;" onclick="switchPage('page-ares')" title="Open full ARES Ledger">Ledger <i class="fa-solid fa-arrow-right"></i></button>
       </div>
       <div class="selected-candidate-panel">
         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 6px; flex-wrap: wrap;">
@@ -552,68 +596,312 @@ class MissionDashboardGenerator:
           <div class="tele-item"><div class="tele-k">Surface Area</div><div class="tele-v" id="sel-m2">3,200 m²</div></div>
         </div>
         <div class="ares-action-box">
-          <div style="font-size: 10px; color: var(--text-muted); text-transform: uppercase; margin-bottom: 4px;">ARES Autonomous Triage Decision</div>
-          <div style="display: flex; justify-content: space-between; align-items: center;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+            <span style="font-size: 10px; color: var(--text-muted); text-transform: uppercase;">ARES Autonomous Triage</span>
+            <span id="sel-cand-imp" style="font-size: 10px; color: #94a3b8; font-weight: 600;">w = 2.0</span>
+          </div>
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px;">
             <span style="font-size: 12px; font-weight: 700;" id="sel-ares-act">STRONGER_MODEL</span>
             <span class="badge badge-warning" id="sel-ares-cost">1,450 J (0.40 Wh)</span>
           </div>
+          <div id="sel-ares-reason" style="font-size: 10px; color: #94a3b8; margin-top: 6px; line-height: 1.35;"></div>
         </div>
       </div>
-      <div style="padding: 10px 16px; background: #0f172a; border-bottom: 1px solid var(--card-border); display: flex; justify-content: space-between; align-items: center;">
+      <div style="padding: 10px 14px; background: rgba(9, 15, 30, 0.96); border-bottom: 1px solid var(--border-subtle); display: flex; justify-content: space-between; align-items: center;">
         <span style="font-size: 12px; font-weight: 700;">Detections (<span id="cand-count">0</span>)</span>
-        <input type="text" id="cand-search" placeholder="Search ID..." style="background: #1e293b; border: 1px solid var(--card-border); color: white; padding: 4px 8px; border-radius: 4px; font-size: 11px; width: 130px;">
+        <input type="text" id="cand-search" placeholder="Search ID..." style="background: #16223a; border: 1px solid var(--border-subtle); color: white; padding: 4px 8px; border-radius: 6px; font-size: 11px; width: 135px;">
       </div>
-      <div class="cand-table-scroll" id="cand-list"></div>
-    </div>
-
-    <div class="drawer-card">
-      <div class="drawer-tabs">
-        <button class="d-tab active" data-pane="pane-summary"><i class="fa-solid fa-chart-pie"></i> Multi-Zone Corridors</button>
-        <button class="d-tab" data-pane="pane-calibration"><i class="fa-solid fa-chart-line"></i> Calibration & Reliability</button>
-        <button class="d-tab" data-pane="pane-ares"><i class="fa-solid fa-battery-half"></i> Energy Model & Reserve</button>
-        <button class="d-tab" data-pane="pane-gis"><i class="fa-solid fa-map"></i> GIS GeoTIFF & GeoJSON Layers</button>
-      </div>
-      <div class="drawer-content">
-        <div class="drawer-pane active" id="pane-summary">
-          <table class="data-table">
-            <thead>
-              <tr><th>Corridor Key</th><th>Region Name</th><th>Baseline Window</th><th>Candidates</th><th>Total Footprint</th><th>ARES Policy</th><th>Safe Return</th></tr>
-            </thead>
-            <tbody id="corridors-tbody"></tbody>
-          </table>
-        </div>
-        <div class="drawer-pane" id="pane-calibration">
-          <div style="display: flex; gap: 20px; align-items: center;">
-            <div style="flex: 1;">
-              <h3 style="font-size: 13px; color: var(--accent-blue); margin-bottom: 6px;">Held-Out Calibration Properties (N=600)</h3>
-              <p style="color: var(--text-muted); line-height: 1.5; margin-bottom: 10px;">Trained via Newton-Raphson IRLS Platt scaling over validation logits. Evaluated strictly on held-out test scenes to prevent spatial leakage.</p>
-              <div style="display: flex; gap: 12px;">
-                <span class="badge badge-success">Calibrated ECE: 0.0557 (Passed &lt; 0.10)</span>
-                <span class="badge badge-info">Brier Score: 0.1767</span>
-                <span class="badge badge-warning">Max Calibration Error (MCE): 0.1405</span>
-              </div>
-            </div>
-            <div style="width: 240px; text-align: center;">
-              <a href="calibration_reliability_diagram.svg" target="_blank" style="color: var(--accent-blue); text-decoration: none; font-size: 11px;"><i class="fa-solid fa-arrow-up-right-from-square"></i> Open Vector Reliability Diagram SVG</a>
-            </div>
-          </div>
-        </div>
-        <div class="drawer-pane" id="pane-ares">
-          <p style="line-height: 1.6; color: var(--text-muted); margin-bottom: 8px;"><strong style="color: white;">Energy Accounting Equation:</strong> E = P * t / 3600 Wh. Action cost: Ea = Efly + Ecap + Ecomp + Ecomm.</p>
-          <p style="line-height: 1.6; color: var(--text-muted);"><strong style="color: white;">Return-Reserve Feasibility Guardrail:</strong> Erem - Ea >= Ereturn(xa) + Esafety. Every sortie strictly reserves return transit energy, ensuring zero battery strandings.</p>
-        </div>
-        <div class="drawer-pane" id="pane-gis">
-          <p style="color: var(--text-muted); margin-bottom: 10px;">Standards-compliant OGC GeoTIFF (EPSG:4326) and RFC 7946 GeoJSON layers are pre-generated in <code>SatQuery/exports/gis/</code>.</p>
-          <div style="display: flex; gap: 10px;">
-            <a href="../gis/kanpur_bhauti/kanpur_bhauti_candidates.geojson" download class="badge badge-info" style="text-decoration: none;"><i class="fa-solid fa-download"></i> Kanpur Candidates (.geojson)</a>
-            <a href="../gis/delhi_ncr/delhi_ncr_candidates.geojson" download class="badge badge-info" style="text-decoration: none;"><i class="fa-solid fa-download"></i> Delhi Candidates (.geojson)</a>
-            <a href="../gis/bengaluru_tech/bengaluru_tech_candidates.geojson" download class="badge badge-info" style="text-decoration: none;"><i class="fa-solid fa-download"></i> Bengaluru Candidates (.geojson)</a>
-            <a href="../gis/chennai_sriperumbudur/chennai_sriperumbudur_candidates.geojson" download class="badge badge-info" style="text-decoration: none;"><i class="fa-solid fa-download"></i> Chennai Candidates (.geojson)</a>
-          </div>
-        </div>
-      </div>
+      <div class="cand-table-scroll" id="cand-list" style="max-height: 320px;"></div>
     </div>
   </main>
+  </section>
+
+  <!-- PAGE 2: ARES TRIAGE & ENERGY PLANNER -->
+  <section id="page-ares" class="app-page">
+    <div class="ops-subbar">
+      <div>
+        <h2 style="font-size: 15px; color: var(--text-main);"><i class="fa-solid fa-bolt" style="color: var(--accent-amber);"></i> ARES Autonomous Triage &amp; Battery Planner — <span id="ares-page-zone-name" style="color: var(--accent-blue);">Kanpur</span></h2>
+        <p style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">Return-reserve feasible sortie budgeting, importance weighting (w), and discrete-event decision log.</p>
+      </div>
+      <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+        <button type="button" class="btn-pill" onclick="downloadCustomJson('ares')"><i class="fa-solid fa-file-shield"></i> Export ARES Ledger JSON</button>
+        <button type="button" class="btn-pill primary" onclick="switchPage('page-operations')"><i class="fa-solid fa-arrow-left"></i> Back to Map &amp; Viewer</button>
+      </div>
+    </div>
+
+    <div class="page-grid-4">
+      <div class="stat-card">
+        <div class="stat-k">Active Policy &amp; Safety</div>
+        <div class="stat-v" id="ares-kpi-policy">B2</div>
+        <div class="stat-sub" id="ares-kpi-safe">Safe Return: YES</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-k">Battery Reserve Status</div>
+        <div class="stat-v" id="ares-kpi-batt">18.00 Wh</div>
+        <div class="stat-sub" id="ares-kpi-energy">0 J spent on verification</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-k">Target Coverage</div>
+        <div class="stat-v" id="ares-kpi-inspected">0 / 0</div>
+        <div class="stat-sub" id="ares-kpi-deferred">0 deferred to preserve reserve</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-k">Priority Classes (Y / R / B)</div>
+        <div class="stat-v" id="ares-kpi-classes">0 / 0 / 0</div>
+        <div class="stat-sub">Vehicle (w=2) · Building (w=4) · Other (w=1)</div>
+      </div>
+    </div>
+
+    <div class="page-grid-2">
+      <div class="glass-card">
+        <div class="inspector-header"><h3 style="font-size: 13px; color: var(--accent-blue);"><i class="fa-solid fa-bars-progress"></i> Action Allocation Breakdown</h3></div>
+        <div class="glass-card-body" id="ares-action-bars" style="display: flex; flex-direction: column; gap: 10px; font-size: 12px;"></div>
+      </div>
+      <div class="glass-card">
+        <div class="inspector-header"><h3 style="font-size: 13px; color: var(--accent-emerald);"><i class="fa-solid fa-shield-halved"></i> Guardrail Equations &amp; Triage Rules</h3></div>
+        <div class="glass-card-body" style="font-size: 12px; color: var(--text-muted); line-height: 1.65;">
+          <p><strong style="color: #f8fafc;">Return Reserve Rule:</strong> E<sub>rem</sub> - E<sub>a</sub> &ge; E<sub>return</sub>(x<sub>a</sub>) + E<sub>safety</sub>. Sortie aborts cleanly into <code>DEFERRED</code> / <code>RETURN_HOME</code> if an action risks home transit.</p>
+          <p style="margin-top: 6px;"><strong style="color: #f8fafc;">Priority Score (Policy B2/B3):</strong> Expected utility scales with w &times; u. Physical <code>RECAPTURE</code> requires u &ge; 0.65, w &ge; 4.0, and &ge; 35% battery.</p>
+          <p style="margin-top: 6px;"><strong style="color: #f8fafc;">Action Tiers:</strong> <code>RECAPTURE</code> (UAV flight + capture), <code>STRONGER_MODEL</code> (1,450 J compute tier), <code>HUMAN_REVIEW</code> (50 J analyst queue), <code>NONE</code> (0 J).</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="glass-card">
+      <div class="viewport-toolbar">
+        <div>
+          <strong style="font-size: 13px; color: var(--text-main);">Full ARES Decision Ledger</strong>
+          <span style="font-size: 11px; color: var(--text-muted); margin-left: 8px;">Click any candidate row to jump to its location on the map</span>
+        </div>
+        <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
+          <label for="ares-filter-action" style="font-size: 11px; color: var(--text-muted);">Filter Action:</label>
+          <select id="ares-filter-action" onchange="filterAresPageLedger()" style="background: #16223a; color: #f8fafc; border: 1px solid var(--border-subtle); border-radius: 6px; padding: 4px 8px; font-size: 11px;">
+            <option value="ALL" selected>All Decisions</option>
+            <option value="RECAPTURE">RECAPTURE (UAV Flight)</option>
+            <option value="STRONGER_MODEL">STRONGER_MODEL</option>
+            <option value="HUMAN_REVIEW">HUMAN_REVIEW</option>
+            <option value="NONE">NONE (Confirmed)</option>
+            <option value="DEFERRED">DEFERRED (Reserve Limit)</option>
+          </select>
+        </div>
+      </div>
+      <div style="max-height: 420px; overflow-y: auto;">
+        <table class="data-table">
+          <thead>
+            <tr><th>Candidate ID</th><th>Category</th><th>Area (m²)</th><th>Conf (p)</th><th>Unc (u)</th><th>Weight (w)</th><th>ARES Decision</th><th>Energy</th><th>Decision Reason</th></tr>
+          </thead>
+          <tbody id="ares-page-ledger-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- PAGE 3: MODELS, BENCHMARKS & CALIBRATION -->
+  <section id="page-models" class="app-page">
+    <div class="ops-subbar">
+      <div>
+        <h2 style="font-size: 15px; color: var(--text-main);"><i class="fa-solid fa-brain" style="color: var(--accent-blue);"></i> SatQuery Vision Models, Calibration &amp; Corridors</h2>
+        <p style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">Checkpoint audit, held-out benchmark metrics (`CDD_Real/test`), Platt scaling calibration, and Indian corridor registry.</p>
+      </div>
+      <button type="button" class="btn-pill primary" onclick="switchPage('page-operations')"><i class="fa-solid fa-arrow-left"></i> Back to Map &amp; Viewer</button>
+    </div>
+
+    <div class="page-grid-4">
+      <div class="stat-card">
+        <div class="stat-k">Hybrid Enhanced (Default)</div>
+        <div class="stat-v" style="color: var(--accent-emerald);">0.923 F1</div>
+        <div class="stat-sub">P=0.920 · R=0.926 · IoU=0.857 (CDD test N=200)</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-k">Pure VHR Siamese</div>
+        <div class="stat-v" style="color: var(--accent-blue);">0.922 F1</div>
+        <div class="stat-sub">ResNet-34 CBAM · best_siamese_finetuned_vhr.pth</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-k">Held-Out Calibration ECE</div>
+        <div class="stat-v" style="color: var(--accent-emerald);">0.0557</div>
+        <div class="stat-sub">Platt scaling (&lt; 0.10) · Brier 0.1767 · N=600</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-k">Inference Acceleration</div>
+        <div class="stat-v" id="models-device-label">Standalone</div>
+        <div class="stat-sub">Calibrated CBAM ×1.05, Head ×1.10 / -0.08 + 4-TTA</div>
+      </div>
+    </div>
+
+    <div class="page-grid-2">
+      <div class="glass-card">
+        <div class="inspector-header"><h3 style="font-size: 13px; color: var(--accent-blue);"><i class="fa-solid fa-layer-group"></i> Model Ensemble &amp; Post-Training Refinements</h3></div>
+        <div class="glass-card-body" style="font-size: 12px; color: var(--text-muted); line-height: 1.65;">
+          <p><strong style="color: #f8fafc;">1. Attention &amp; Logit Calibration:</strong> CBAM spatial/channel weights scaled by <code>1.05</code> and classification head adjusted (<code>weight * 1.10, bias - 0.08</code>), paired with 4-way dihedral TTA.</p>
+          <p style="margin-top: 6px;"><strong style="color: #f8fafc;">2. Dual-Checkpoint Gated Consensus:</strong> Fuses <code>0.85 * 1x + 0.15 * 1.5x</code> VHR maps with gated LEVIR building predictions (<code>best_siamese_model.pth</code>) and bright vehicle salience.</p>
+          <p style="margin-top: 6px;"><strong style="color: #f8fafc;">3. Co-Registration &amp; Artifact Suppression:</strong> Phase correlation corrects <code>0.15–4.5 px</code> ortho shifts and masks flat grey missing tiles before thresholding.</p>
+        </div>
+      </div>
+
+      <div class="glass-card">
+        <div class="inspector-header" style="display: flex; justify-content: space-between; align-items: center;">
+          <h3 style="font-size: 13px; color: var(--accent-emerald);"><i class="fa-solid fa-chart-line"></i> Reliability Diagram (Held-Out Test)</h3>
+          <a href="calibration_reliability_diagram.svg" target="_blank" class="btn-pill" style="padding: 3px 9px; font-size: 10px;"><i class="fa-solid fa-arrow-up-right-from-square"></i> Full SVG</a>
+        </div>
+        <div class="glass-card-body" style="display: flex; align-items: center; justify-content: center; background: #04070f; padding: 10px;">
+          <img src="calibration_reliability_diagram.svg" alt="Calibration Reliability Diagram" style="max-width: 100%; max-height: 210px; border-radius: 6px;" onerror="this.style.display='none'" />
+        </div>
+      </div>
+    </div>
+
+    <div class="glass-card">
+      <div class="inspector-header"><h3 style="font-size: 13px; color: var(--text-main);"><i class="fa-solid fa-globe"></i> Multi-Zone Strategic Corridors Registry</h3></div>
+      <div style="overflow-x: auto;">
+        <table class="data-table">
+          <thead>
+            <tr><th>Corridor Key</th><th>Region Name</th><th>Baseline Window</th><th>Candidates</th><th>Total Footprint</th><th>ARES Policy</th><th>Safe Return</th></tr>
+          </thead>
+          <tbody id="corridors-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- PAGE 4: UPLOAD & GIS EXPORT HUB -->
+  <section id="page-studio" class="app-page">
+    <div class="ops-subbar">
+      <div>
+        <h2 style="font-size: 15px; color: var(--text-main);"><i class="fa-solid fa-layer-group" style="color: var(--accent-emerald);"></i> Custom Upload Studio &amp; GIS Export Hub</h2>
+        <p style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">Run SatQuery + ARES on your own Past/Present GeoTIFF/PNG pairs or download RFC 7946 GeoJSON layers.</p>
+      </div>
+      <button type="button" class="btn-pill primary" onclick="openUploadModal()"><i class="fa-solid fa-cloud-arrow-up"></i> Launch T1 / T2 Upload Modal</button>
+    </div>
+
+    <div class="page-grid-2">
+      <div class="glass-card">
+        <div class="inspector-header"><h3 style="font-size: 13px; color: var(--accent-blue);"><i class="fa-solid fa-upload"></i> Analyze Custom Bitemporal Imagery</h3></div>
+        <div class="glass-card-body" style="font-size: 12px; color: var(--text-muted); line-height: 1.65;">
+          <p>Upload any aligned <strong>Past (T1)</strong> and <strong>Present (T2)</strong> aerial, drone, or satellite images (PNG, JPG, or GeoTIFF up to 1024 px processing scale) directly to the local Python CUDA server.</p>
+          <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-top: 14px;">
+            <button type="button" class="btn-pill primary" onclick="openUploadModal()"><i class="fa-solid fa-images"></i> Open Upload T1 / T2 Studio</button>
+            <button type="button" class="btn-pill emerald" onclick="openLiveMapView()"><i class="fa-solid fa-map-location-dot"></i> Switch to Live Map AOI</button>
+          </div>
+          <div style="margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border-subtle); display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+            <span style="font-size: 11px; color: #cbd5e1; font-weight: 600;">Latest Live Run Exports:</span>
+            <button type="button" class="btn-pill" onclick="downloadCustomJson('candidates')"><i class="fa-solid fa-download"></i> Candidates JSON</button>
+            <button type="button" class="btn-pill" onclick="downloadCustomJson('ares')"><i class="fa-solid fa-file-shield"></i> ARES Ledger JSON</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="glass-card">
+        <div class="inspector-header"><h3 style="font-size: 13px; color: var(--accent-emerald);"><i class="fa-solid fa-map"></i> Standards-Compliant GIS Vector Layers</h3></div>
+        <div class="glass-card-body" style="font-size: 12px; color: var(--text-muted); line-height: 1.6;">
+          <p style="margin-bottom: 12px;">Pre-compiled OGC GeoTIFF (EPSG:4326) and RFC 7946 GeoJSON polygons stored in <code>SatQuery/exports/gis/</code>:</p>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+            <a href="../gis/kanpur_bhauti/kanpur_bhauti_candidates.geojson" download class="btn-pill"><i class="fa-solid fa-download" style="color: var(--accent-blue);"></i> Kanpur (.geojson)</a>
+            <a href="../gis/delhi_ncr/delhi_ncr_candidates.geojson" download class="btn-pill"><i class="fa-solid fa-download" style="color: var(--accent-blue);"></i> Delhi NCR (.geojson)</a>
+            <a href="../gis/bengaluru_tech/bengaluru_tech_candidates.geojson" download class="btn-pill"><i class="fa-solid fa-download" style="color: var(--accent-blue);"></i> Bengaluru (.geojson)</a>
+            <a href="../gis/chennai_sriperumbudur/chennai_sriperumbudur_candidates.geojson" download class="btn-pill"><i class="fa-solid fa-download" style="color: var(--accent-blue);"></i> Chennai (.geojson)</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div id="upload-modal" style="display: none; position: fixed; inset: 0; z-index: 9999; background: rgba(2, 6, 23, 0.82); backdrop-filter: blur(6px); align-items: center; justify-content: center; padding: 16px;">
+    <style>
+      #upload-modal .up-card { width: 100%; max-width: 820px; max-height: 92vh; overflow-y: auto; background: #0f172a; border: 1px solid rgba(56, 189, 248, 0.35); border-radius: 14px; padding: 20px 22px; color: #e2e8f0; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65); }
+      #upload-modal .up-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 12px; }
+      #upload-modal .up-drop { border: 2px dashed rgba(148, 163, 184, 0.35); border-radius: 10px; padding: 12px; text-align: center; background: rgba(30, 41, 59, 0.55); cursor: pointer; transition: border-color 0.2s, background 0.2s; }
+      #upload-modal .up-drop:hover, #upload-modal .up-drop.dragover { border-color: #38bdf8; background: rgba(56, 189, 248, 0.1); }
+      #upload-modal .up-thumb { width: 100%; height: 155px; object-fit: contain; background: #020617; border-radius: 6px; margin-top: 8px; display: none; border: 1px solid rgba(148, 163, 184, 0.2); }
+      #upload-modal .up-ctrl { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 14px; }
+      #upload-modal label { display: block; font-size: 11px; color: #94a3b8; margin-bottom: 4px; font-weight: 600; }
+      #upload-modal input[type="text"], #upload-modal input[type="number"], #upload-modal select { width: 100%; background: #1e293b; color: #f8fafc; border: 1px solid #334155; border-radius: 6px; padding: 6px 8px; font-size: 12px; box-sizing: border-box; }
+      @media (max-width: 720px) { #upload-modal .up-grid, #upload-modal .up-ctrl { grid-template-columns: 1fr; } }
+    </style>
+    <div class="up-card">
+      <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid rgba(148, 163, 184, 0.2); padding-bottom: 10px;">
+        <div>
+          <h2 style="margin: 0; font-size: 16px; color: #f8fafc;"><i class="fa-solid fa-images" style="color: #38bdf8;"></i> Analyze Custom Past (T1) &amp; Present (T2) Images</h2>
+          <p style="margin: 3px 0 0; font-size: 11px; color: #94a3b8;">Runs live SatQuery change detection, calibration, georeferencing, and ARES autonomous triage.</p>
+        </div>
+        <button type="button" onclick="closeUploadModal()" style="background: transparent; border: none; color: #94a3b8; font-size: 18px; cursor: pointer;">&times;</button>
+      </div>
+
+      <div id="server-status-banner" style="margin-top: 12px; padding: 9px 12px; border-radius: 8px; font-size: 12px; background: rgba(56, 189, 248, 0.12); border: 1px solid rgba(56, 189, 248, 0.3); color: #bae6fd; display: flex; justify-content: space-between; align-items: center; gap: 10px;">
+        <span id="server-status-text"><i class="fa-solid fa-circle-notch fa-spin"></i> Checking local SatQuery live server...</span>
+        <button type="button" onclick="checkServerHealth()" style="background: #1e293b; color: #e2e8f0; border: 1px solid #475569; border-radius: 6px; padding: 4px 10px; font-size: 11px; cursor: pointer;">Retry</button>
+      </div>
+
+      <div class="up-grid">
+        <div class="up-drop" id="drop-t1" onclick="document.getElementById('file-t1').click()">
+          <input id="file-t1" type="file" accept="image/*,.tif,.tiff" style="display: none;" />
+          <div style="font-size: 12px; font-weight: 700; color: #38bdf8;"><i class="fa-solid fa-clock-rotate-left"></i> 1. Past Image (T1 / Before)</div>
+          <div id="info-t1" style="font-size: 11px; color: #94a3b8; margin-top: 4px;">Click or drag PNG / JPG / TIF here</div>
+          <img id="preview-t1" class="up-thumb" alt="T1 Preview" />
+        </div>
+        <div class="up-drop" id="drop-t2" onclick="document.getElementById('file-t2').click()">
+          <input id="file-t2" type="file" accept="image/*,.tif,.tiff" style="display: none;" />
+          <div style="font-size: 12px; font-weight: 700; color: #22c55e;"><i class="fa-solid fa-bolt"></i> 2. Present Image (T2 / After)</div>
+          <div id="info-t2" style="font-size: 11px; color: #94a3b8; margin-top: 4px;">Click or drag PNG / JPG / TIF here</div>
+          <img id="preview-t2" class="up-thumb" alt="T2 Preview" />
+        </div>
+      </div>
+
+      <div class="up-ctrl">
+        <div>
+          <label for="up-model">Detection Model</label>
+          <select id="up-model">
+            <option value="hybrid_enhanced" selected>Enhanced Hybrid (VHR + Building &amp; Vehicle)</option>
+            <option value="finetuned_vhr">Fine-Tuned VHR Siamese (CDD_Real)</option>
+            <option value="deep_siamese">Siamese ResNet34-UNet (Building)</option>
+            <option value="baseline">Differential Baseline (No GPU Needed)</option>
+          </select>
+        </div>
+        <div>
+          <label for="up-threshold">Change Threshold: <span id="up-threshold-val" style="color: #38bdf8;">0.45</span></label>
+          <input id="up-threshold" type="range" min="0.15" max="0.85" step="0.01" value="0.45" style="width: 100%; margin-top: 6px;" oninput="document.getElementById('up-threshold-val').textContent=this.value" />
+        </div>
+        <div>
+          <label for="up-min-area">Min Region Area (px)</label>
+          <input id="up-min-area" type="number" min="4" max="2000" value="12" title="Use 8-15 px for vehicles/small targets, 25-60 px for large buildings" />
+        </div>
+        <div>
+          <label for="up-policy">ARES Triage Policy</label>
+          <select id="up-policy">
+            <option value="B2" selected>B2 - Adaptive Computation</option>
+            <option value="B3">B3 - Joint Benefit / Energy</option>
+            <option value="B4">B4 - Greedy Benefit / Energy</option>
+            <option value="B1">B1 - Uncertainty First</option>
+            <option value="B0">B0 - Fixed Pass Baseline</option>
+          </select>
+        </div>
+        <div>
+          <label for="up-battery">Drone Battery (Wh)</label>
+          <input id="up-battery" type="number" min="1" max="500" step="0.5" value="18.0" />
+        </div>
+        <div>
+          <label for="up-gsd">Ground Sample Distance (m/px)</label>
+          <input id="up-gsd" type="number" min="0.02" max="100" step="0.05" value="0.5" />
+        </div>
+      </div>
+
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 12px; gap: 10px; flex-wrap: wrap;">
+        <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+          <input id="up-zone-name" type="text" value="Custom Upload Analysis" style="width: 210px;" placeholder="Mission / Zone Title" />
+          <label style="display: inline-flex; align-items: center; gap: 6px; margin: 0; cursor: pointer; color: #cbd5e1;">
+            <input id="up-human-review" type="checkbox" checked /> Allow ARES Human Review
+          </label>
+        </div>
+        <div style="display: flex; gap: 8px; align-items: center;">
+          <button type="button" onclick="applyTargetPreset(8, 0.38, 0.3)" style="background: #1e293b; color: #cbd5e1; border: 1px solid #475569; border-radius: 6px; padding: 6px 10px; font-size: 11px; cursor: pointer;">Vehicle / Fine Preset</button>
+          <button type="button" onclick="applyTargetPreset(25, 0.45, 10.0)" style="background: #1e293b; color: #cbd5e1; border: 1px solid #475569; border-radius: 6px; padding: 6px 10px; font-size: 11px; cursor: pointer;">Sentinel-2 Building Preset</button>
+          <button id="btn-run-analysis" type="button" onclick="runCustomAnalysis()" style="background: linear-gradient(135deg, #059669, #10b981); color: #ffffff; border: none; border-radius: 8px; padding: 8px 16px; font-size: 12px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
+            <i class="fa-solid fa-play"></i> Detect Changes &amp; Run ARES
+          </button>
+        </div>
+      </div>
+      <div id="upload-error-box" style="display: none; margin-top: 10px; padding: 8px 12px; border-radius: 6px; background: rgba(239, 68, 68, 0.16); border: 1px solid rgba(239, 68, 68, 0.45); color: #fecaca; font-size: 12px;"></div>
+    </div>
+  </div>
 
   <script id="orbitra-data" type="application/json">
 __ORBITRA_DATA_JSON__
@@ -706,7 +994,24 @@ __ORBITRA_DATA_JSON__
     let mapDrawActive = false;
     let selectedAoiBbox = null;
 
+    function switchPage(pageId) {
+      document.querySelectorAll('.app-nav-tab').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.page === pageId);
+      });
+      document.querySelectorAll('.app-page').forEach(sec => {
+        sec.classList.toggle('active', sec.id === pageId);
+      });
+      if (pageId === 'page-operations' && viewMode === 'map' && liveMap) {
+        setTimeout(() => {
+          liveMap.invalidateSize();
+          renderMapDetections();
+        }, 60);
+      }
+      refreshMultiPagePanels();
+    }
+
     function openLiveMapView() {
+      switchPage('page-operations');
       setViewMode('map');
     }
 
@@ -716,6 +1021,7 @@ __ORBITRA_DATA_JSON__
         b.classList.toggle('active', b.dataset.mode === mode);
       });
       updateView();
+      refreshMultiPagePanels();
     }
 
     function computeAoiSummary(b) {
@@ -1115,6 +1421,13 @@ __ORBITRA_DATA_JSON__
         banner.style.color = '#bbf7d0';
         const gpuNote = info.cuda_available ? 'CUDA GPU Ready' : 'CPU Mode';
         txt.innerHTML = `<i class="fa-solid fa-check-circle"></i> Live server connected (${gpuNote}, default: <b>${info.default_model}</b>).`;
+        const livePill = document.getElementById('server-live-pill');
+        if (livePill) {
+          livePill.className = 'badge badge-success';
+          livePill.innerHTML = `<i class="fa-solid fa-circle-check"></i> ${info.cuda_available ? 'CUDA Live' : 'CPU Live'}`;
+        }
+        const devLabel = document.getElementById('models-device-label');
+        if (devLabel) devLabel.textContent = info.cuda_available ? 'NVIDIA CUDA' : 'CPU PyTorch';
         const modelSelect = document.getElementById('up-model');
         if (modelSelect && info.default_model) {
           modelSelect.value = info.default_model;
@@ -1309,6 +1622,7 @@ __ORBITRA_DATA_JSON__
       }
 
       updateView();
+      refreshMultiPagePanels();
     }
 
     function renderCandidatesList(candidates) {
@@ -1366,6 +1680,17 @@ __ORBITRA_DATA_JSON__
       document.getElementById('sel-ares-act').textContent = cand.ares_recommendation;
       document.getElementById('sel-ares-cost').textContent = cand.ares_cost;
       document.getElementById('sel-ares-cost').className = `badge ${cand.ares_badge}`;
+      const impEl = document.getElementById('sel-cand-imp');
+      if (impEl) {
+        const wGuess = cand.importance_weight !== undefined
+          ? Number(cand.importance_weight).toFixed(1)
+          : (cat.shortLabel === 'BLD' ? '4.0' : (cat.shortLabel === 'VEH' ? '2.0' : '1.0'));
+        impEl.textContent = `w = ${wGuess}`;
+      }
+      const reasonEl = document.getElementById('sel-ares-reason');
+      if (reasonEl) {
+        reasonEl.textContent = cand.ares_reason || '';
+      }
 
       drawOverlay();
       if (viewMode === 'map') {
@@ -1553,15 +1878,6 @@ __ORBITRA_DATA_JSON__
         }
       };
 
-      document.querySelectorAll('.d-tab').forEach(btn => {
-        btn.onclick = () => {
-          document.querySelectorAll('.d-tab').forEach(b => b.classList.remove('active'));
-          document.querySelectorAll('.drawer-pane').forEach(p => p.classList.remove('active'));
-          btn.classList.add('active');
-          document.getElementById(btn.dataset.pane).classList.add('active');
-        };
-      });
-
       document.getElementById('cand-search').oninput = (e) => {
         const term = e.target.value.toLowerCase();
         const z = db.zones[activeZoneKey];
@@ -1570,20 +1886,150 @@ __ORBITRA_DATA_JSON__
       };
     }
 
+    function _inferWeightLabel(c) {
+      if (c.importance_weight !== undefined) return Number(c.importance_weight).toFixed(1);
+      const cat = getCategoryStyle(c.predicted_change);
+      return cat.shortLabel === 'BLD' ? '4.0' : (cat.shortLabel === 'VEH' ? '2.0' : '1.0');
+    }
+
+    function filterAresPageLedger() {
+      const z = db.zones[activeZoneKey];
+      const tbody = document.getElementById('ares-page-ledger-tbody');
+      const filterEl = document.getElementById('ares-filter-action');
+      if (!z || !tbody) return;
+      const wanted = filterEl ? filterEl.value : 'ALL';
+
+      const rows = [];
+      (z.candidates || []).forEach(c => {
+        const actKey = String(c.ares_recommendation || 'NONE').split(' ')[0];
+        if (wanted !== 'ALL' && actKey !== wanted) return;
+        const cat = getCategoryStyle(c.predicted_change);
+        rows.push(`
+          <tr style="cursor: pointer;" onclick="selectCandidate('${c.candidate_id}'); switchPage('page-operations');">
+            <td><strong style="color: var(--accent-blue);">${c.candidate_id}</strong></td>
+            <td><span class="badge" style="font-size:10px;${cat.badgeStyle}">${cat.shortLabel}</span> ${c.predicted_change || 'change'}</td>
+            <td>${Number(c.area_m2 || 0).toLocaleString()} m²</td>
+            <td>${Number(c.confidence || 0).toFixed(3)}</td>
+            <td>${Number(c.uncertainty || 0).toFixed(3)}</td>
+            <td>w = ${_inferWeightLabel(c)}</td>
+            <td><span class="badge ${c.ares_badge}">${c.ares_recommendation}</span></td>
+            <td>${c.ares_cost}</td>
+            <td style="color: var(--text-muted); max-width: 340px;">${c.ares_reason || 'Evaluated by ARES return-reserve policy.'}</td>
+          </tr>
+        `);
+      });
+      tbody.innerHTML = rows.length
+        ? rows.join('')
+        : '<tr><td colspan="9" style="color: var(--text-muted); padding: 14px;">No candidates match the selected action filter.</td></tr>';
+    }
+
+    function refreshMultiPagePanels() {
+      const z = db.zones[activeZoneKey];
+      if (!z) return;
+      const cands = z.candidates || [];
+      const payload = lastZonePayloads[activeZoneKey];
+      const rep = (payload && payload.ares_report) ? payload.ares_report : (z.mission_summary || {});
+
+      const totalHa = cands.reduce((s, c) => s + Number(c.area_ha || 0), 0);
+      const meanConf = cands.length ? (cands.reduce((s, c) => s + Number(c.confidence || 0), 0) / cands.length) : 0;
+      const policyStr = rep.policy_id || 'B2';
+
+      const kpiCnt = document.getElementById('kpi-ops-count');
+      const kpiHa = document.getElementById('kpi-ops-ha');
+      const kpiConf = document.getElementById('kpi-ops-conf');
+      const kpiPol = document.getElementById('kpi-ops-policy');
+      if (kpiCnt) kpiCnt.textContent = String(cands.length);
+      if (kpiHa) kpiHa.textContent = `${totalHa.toFixed(2)} ha`;
+      if (kpiConf) kpiConf.textContent = meanConf.toFixed(2);
+      if (kpiPol) kpiPol.textContent = policyStr;
+
+      const zTitle = document.getElementById('ares-page-zone-name');
+      if (zTitle) zTitle.textContent = `${z.name} (${z.pre_date} -> ${z.post_date})`;
+
+      const aPol = document.getElementById('ares-kpi-policy');
+      const aSafe = document.getElementById('ares-kpi-safe');
+      const aBatt = document.getElementById('ares-kpi-batt');
+      const aEng = document.getElementById('ares-kpi-energy');
+      const aInsp = document.getElementById('ares-kpi-inspected');
+      const aDef = document.getElementById('ares-kpi-deferred');
+      const aCls = document.getElementById('ares-kpi-classes');
+
+      if (aPol) aPol.textContent = policyStr;
+      if (aSafe) aSafe.textContent = `Safe Return: ${(rep.safe_return_completed === false) ? 'NO' : 'YES'}`;
+      if (aBatt) {
+        aBatt.textContent = rep.final_battery_wh !== undefined
+          ? `${Number(rep.final_battery_wh).toFixed(2)} / ${Number(rep.initial_battery_wh || 18).toFixed(2)} Wh`
+          : '18.00 Wh Budget';
+      }
+      if (aEng) {
+        const spent = rep.total_energy_spent_actions_joules !== undefined ? Number(rep.total_energy_spent_actions_joules).toLocaleString() : '—';
+        aEng.textContent = `${spent} J spent on verification`;
+      }
+
+      let nRec = 0, nStr = 0, nHum = 0, nNon = 0, nDef = 0;
+      let nVeh = 0, nBld = 0, nOth = 0;
+      cands.forEach(c => {
+        const act = String(c.ares_recommendation || 'NONE').split(' ')[0];
+        if (act === 'RECAPTURE') nRec++;
+        else if (act === 'STRONGER_MODEL') nStr++;
+        else if (act === 'HUMAN_REVIEW') nHum++;
+        else if (act === 'DEFERRED') nDef++;
+        else nNon++;
+
+        const sl = getCategoryStyle(c.predicted_change).shortLabel;
+        if (sl === 'VEH') nVeh++;
+        else if (sl === 'BLD') nBld++;
+        else nOth++;
+      });
+
+      if (aInsp) aInsp.textContent = `${cands.length - nDef} / ${cands.length}`;
+      if (aDef) aDef.textContent = `${nDef} deferred to preserve reserve`;
+      if (aCls) aCls.textContent = `${nVeh} / ${nBld} / ${nOth}`;
+
+      const barsBox = document.getElementById('ares-action-bars');
+      if (barsBox) {
+        const denom = Math.max(1, cands.length);
+        const mkBar = (label, count, color) => {
+          const pct = Math.round((100 * count) / denom);
+          return `
+            <div>
+              <div style="display:flex; justify-content:space-between; margin-bottom:3px; font-size:11px;">
+                <span>${label}</span><span><b>${count}</b> (${pct}%)</span>
+              </div>
+              <div style="height:7px; background:#091020; border-radius:4px; overflow:hidden;">
+                <div style="height:100%; width:${pct}%; background:${color}; border-radius:4px;"></div>
+              </div>
+            </div>
+          `;
+        };
+        barsBox.innerHTML = [
+          mkBar('RECAPTURE (UAV Flight)', nRec, '#f43f5e'),
+          mkBar('STRONGER_MODEL (Compute)', nStr, '#fbbf24'),
+          mkBar('HUMAN_REVIEW (Analyst)', nHum, '#38bdf8'),
+          mkBar('NONE (Low Uncertainty)', nNon, '#34d399'),
+          mkBar('DEFERRED (Reserve Guard)', nDef, '#94a3b8')
+        ].join('');
+      }
+
+      filterAresPageLedger();
+    }
+
     function renderCorridorsTable() {
       const tbody = document.getElementById('corridors-tbody');
       tbody.innerHTML = '';
       for (const [key, z] of Object.entries(db.zones)) {
-        const totalHa = z.candidates.reduce((sum, c) => sum + c.area_ha, 0).toFixed(1);
+        const totalHa = z.candidates.reduce((sum, c) => sum + c.area_ha, 0).toFixed(2);
         const ares = z.mission_summary || {};
         const tr = document.createElement('tr');
+        tr.style.cursor = 'pointer';
+        tr.onclick = () => { switchCorridor(key); switchPage('page-operations'); };
         tr.innerHTML = `
-          <td><strong>${key}</strong></td>
+          <td><strong style="color: var(--accent-blue);">${key}</strong></td>
           <td>${z.name}</td>
           <td>${z.pre_date} -> ${z.post_date}</td>
           <td><span class="badge badge-info">${z.candidates.length} targets</span></td>
           <td>${totalHa} ha</td>
-          <td>${ares.policy_id || 'B3'}</td>
+          <td>${ares.policy_id || 'B2'}</td>
           <td><span class="badge badge-success"><i class="fa-solid fa-shield"></i> Yes</span></td>
         `;
         tbody.appendChild(tr);

@@ -47,6 +47,8 @@ class TestDashboardGenerator(unittest.TestCase):
         self.assertIn("ORBITRA MISSION CONTROL", content)
         self.assertIn("kanpur_bhauti", content)
         self.assertIn("swipe-range", content)
+        for marker in ("page-operations", "page-ares", "page-models", "page-studio", "switchPage"):
+            self.assertIn(marker, content)
 
 
 if __name__ == "__main__":
