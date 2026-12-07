@@ -1,6 +1,6 @@
 # ARES
 
-**Owner:** Energy Modelling & Intelligent Decision-Making Lead  
+**Owner:** Energy Modelling & Intelligent Decision-Making Lead (Vaibhav)
 **System:** ORBITRA  
 **Status:** Milestone 6 Complete | Interface Promoted to `v1.0.0` (Joint Sign-Off by SatQuery & ARES Leads)
 
