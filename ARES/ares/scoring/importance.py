@@ -38,6 +38,15 @@ class ImportanceScoringConfig(BaseModel):
             "seasonal_vegetation": ImportanceTier.LOW.value,
             "ordinary_land": ImportanceTier.LOW.value,
             "[synthetic example] new_construction": ImportanceTier.LOW.value,
+            # Live SatQuery UI semantic categories
+            "building": ImportanceTier.HIGH.value,
+            "building_construction": ImportanceTier.HIGH.value,
+            "urban_building_construction": ImportanceTier.HIGH.value,
+            "vehicle": ImportanceTier.MEDIUM.value,
+            "grass": ImportanceTier.LOW.value,
+            "grass_vegetation": ImportanceTier.LOW.value,
+            "vegetation": ImportanceTier.LOW.value,
+            "other": ImportanceTier.LOW.value,
         }
     )
     
@@ -50,6 +59,13 @@ class ImportanceScoringConfig(BaseModel):
             "protected_reserve": 1.5,
             "defence_buffer": 2.0,
             "standard_zone": 1.0,
+            "government_land": 2.2,
+            "forest_ecosensitive": 2.0,
+            "river_floodplain": 2.0,
+            "railway_row": 1.8,
+            "heritage_buffer": 1.8,
+            "clear_unrestricted": 0.4,
+            "map_only_non_structural": 0.25,
         }
     )
 

@@ -15,35 +15,68 @@ SatQuery/
 ├── README.md                          # Module documentation & running implementation log
 ├── docs/
 │   ├── DATASET_AUDIT.md               # Gate 1 dataset audit (MAHCD vs LEVIR-CD/OSCD), licenses, limits
-│   └── INTERFACE_SPECIFICATION.md     # Agreed provisional v1.0.0 schema specification & math
+│   ├── EVALUATION_REPORT.md           # Held-out calibration ECE/Brier & vision benchmark report
+│   ├── FINAL_TECHNICAL_REPORT.md      # Full SatQuery system & mathematical documentation
+│   ├── GIS_INTEGRATION_GUIDE.md       # QGIS / ArcGIS GeoTIFF & GeoJSON workflow
+│   ├── INDIAN_MISSION_GALLERY.md      # Multi-zone Indian satellite mission gallery
+│   └── INTERFACE_SPECIFICATION.md     # Agreed v1.0.0 schema specification & math
+├── data/
+│   ├── sensitivity_zones_kanpur.geojson # 441 real Kanpur OSM/Esri India sensitivity polygons
+│   ├── india_scenes/                  # Cached Sentinel-2 L2A pairs (Kanpur, Delhi, Bengaluru, Chennai)
+│   └── zoomed_real_scenes/            # High-res zoomed Indian corridor test scenes
 ├── satquery/
 │   ├── schemas/
-│   │   └── candidate_record.py        # Strict Pydantic model (extra='forbid', UTC ISO-8601, local_grid required)
+│   │   └── candidate_record.py        # Strict Pydantic model (extra='forbid', UTC ISO-8601, local_grid)
 │   ├── data/
 │   │   ├── dataset.py                 # LEVIR-CD & OSCD loader, pair validation, spatial alignment check
-│   │   ├── india_satellite_data.py    # Automated STAC Sentinel-2 imagery loader over Indian mission corridors
+│   │   ├── live_map_fetcher.py        # Esri Wayback (0.5-1.2m) + Sentinel-2 STAC live AOI imagery fetcher
+│   │   ├── dashboard_generator.py     # 4-page interactive Mission Control HTML generator
+│   │   ├── india_satellite_data.py    # Automated STAC Sentinel-2 imagery loader over Indian corridors
+│   │   ├── image_resolver.py          # Candidate image_pair_id raster resolver
 │   │   └── synthetic_sample_data.py   # Self-contained reproducible benchmark scenes
 │   ├── models/
 │   │   ├── checkpoint_loader.py       # Safe checkpoint inspector & weight parser (*.pth)
-│   │   ├── classifier.py              # Semantic change classifier (building, road, vegetation, natural)
-│   │   └── siamese_unet.py            # Deep Siamese ResNet-34 with Spatial-Temporal Attention
+│   │   ├── classifier.py              # Semantic change classifier (building, vehicle, grass/other)
+│   │   ├── siamese_unet.py            # Deep Siamese ResNet-34 with CBAM Spatial-Temporal Attention
+│   │   └── trainer.py                 # Fine-tuning trainer (Focal-BCE + Soft Dice)
 │   ├── vision/
-│   │   ├── deep_detector.py           # High-precision deep change detector (PyTorch & calibrated fallback)
+│   │   ├── hybrid_detector.py         # Calibrated dual-checkpoint VHR + vehicle/structural detector
+│   │   ├── deep_detector.py           # High-precision deep change detector (PyTorch & fallback)
 │   │   ├── detector.py                # Multi-scale differential change detector & continuous heatmap
 │   │   ├── candidate_generator.py     # Contour extraction, min-area filter, pixel bbox & georeferencing
 │   │   ├── georeferencing.py          # Pixel <-> Local Grid (ENU) <-> Geodetic (WGS-84) transforms
-│   │   └── calibration.py             # Platt/Temperature scaling, ECE, Brier score, Shannon entropy
+│   │   ├── calibration.py             # Newton-Raphson IRLS Platt scaling, ECE, Brier, Shannon entropy
+│   │   ├── sensitivity_zones.py       # GeoJSON spatial matcher & legal/clear candidate separation
+│   │   └── gis_export.py              # OGC GeoTIFF (EPSG:4326) & RFC 7946 GeoJSON exporter
 │   ├── evaluation/
 │   │   └── metrics.py                 # Precision, Recall, F1, IoU, candidate region matching
-│   └── pipeline.py                    # Master pipeline orchestrator & JSON exporter
-├── tests/                             # Automated unit & integration tests
-│   ├── test_schemas.py                # Strict validation, UTC timestamps, bounds, extra fields
-│   ├── test_georeferencing.py         # Coordinate reconciliation, GSD, tile anchor, inverse math
-│   ├── test_calibration.py            # Fit on val, evaluate on held-out test (ECE, Brier score)
-│   ├── test_detector.py               # Detector outputs, metrics, no-change scene handling
-│   └── test_pipeline.py               # End-to-end pipeline & cross-module ARES ingestion
-└── exports/
-    └── sample_candidates.json         # Documented, versioned sample candidate records for ARES
+│   ├── pipeline.py                    # Master pipeline orchestrator & JSON exporter
+│   └── web_server.py                  # Live HTTP server (/api/analyze, /api/analyze_aoi, /api/sensitivity_zones)
+├── examples/
+│   ├── launch_orbitra_ui.py           # Launch live Mission Control web server & UI
+│   ├── download_kanpur_sensitivity_zones.py # Download real Kanpur GeoJSON from Esri India / OSM
+│   ├── generate_dashboard.py          # Compile standalone HTML dashboard
+│   ├── run_india_pipeline.py          # CLI runner for 4 Indian corridors
+│   ├── evaluate_vision_pipeline.py    # Vision + calibration benchmark runner
+│   └── end_to_end_integration.py      # SatQuery -> ARES joint integration runner
+└── tests/                             # 70 automated unit & integration tests
+```
+
+### Runtime Flow (Live Map + Two-Stage Routing + Sensitivity Triage)
+
+```mermaid
+flowchart TD
+    M["Live Map AOI / Custom T1-T2"] --> F["LiveMapImageryFetcher<br/>Esri Wayback 0.5m-1.2m or Sentinel-2 10m"]
+    F --> D{"Model Mode"}
+    D -->|"hybrid_enhanced / deep / baseline"| P["SatQueryPipeline<br/>Detect + Calibrate + Georeference"]
+    D -->|"two_stage_routing"| S1["Stage 1: Fast Baseline Scan"]
+    S1 --> A1["ARES Escalation Check"]
+    A1 -->|"STRONGER_MODEL Crops"| S2["Stage 2: Hybrid VHR on Crops"]
+    S2 --> P
+    P --> SZ["SensitivityZoneMatcher<br/>441 Real Kanpur Polygons"]
+    SZ -->|"Vehicle / Grass"| MO["MAP_ONLY_NON_STRUCTURAL (0 J)"]
+    SZ -->|"Building Outside Zones"| CL["CLEAR_SUITABLE_CONSTRUCTION (0 J)"]
+    SZ -->|"Building Inside Restricted Zone"| AR["ARES Policy B0-B4 Triage"]
 ```
 
 ---
@@ -83,16 +116,33 @@ SatQuery/
 
 ## 🧪 Benchmark Vision Metrics & Results
 
-Evaluated on synthetic benchmark scenes with known ground-truth change masks:
+Evaluated across the 8-scene benchmark (`evaluate_vision_pipeline.py`, $\tau_{\text{IoU}} = 0.50$, $N=600$ held-out calibration samples):
 
-| Metric | Measured Value | Operational Meaning |
+| Model / Metric | Measured Value | Operational Meaning |
 | --- | --- | --- |
-| **Precision** | **95.51%** | Proportion of detected change pixels that correspond to real structural changes |
-| **Recall** | **45.41%** | Proportion of ground-truth change pixels detected by the baseline detector |
-| **F1-Score** | **61.55%** | Harmonic mean of precision and recall |
-| **IoU (Jaccard)** | **44.46%** | Intersection over union between predicted mask and ground-truth mask |
-| **Held-Out Brier Score** | **0.1842** | Mean squared calibration error on held-out test data (vs 0.2310 uncalibrated) |
-| **Held-Out ECE** | **0.0620** | Expected calibration error across 10 probability bins on held-out data |
+| **Baseline Aggregate** | **68.0% F1** · **51.5% IoU** · **50.0% Reg F1** | Classical spectral + Sobel differential detector (`~3.6 ms/scene`) |
+| **Deep Siamese ResNet-34** | **87.2% F1** · **77.2% IoU** · **75.0% Reg F1** | PyTorch ResNet-34 CBAM Siamese U-Net (`+25.7%` IoU over baseline) |
+| **Held-Out Calibrated ECE** | **0.0557** *(vs 0.1317 uncalibrated)* | Passed `< 0.10` calibration gate via Newton-Raphson IRLS Platt scaling |
+| **Held-Out Brier Score** | **0.1767** | Mean squared probability calibration error on held-out split |
+
+### Available Detection Modes (`web_server.py`)
+- **`hybrid_enhanced` (Default / Best Overall):** Dual-checkpoint gated consensus (`best_siamese_finetuned_vhr.pth` + `best_siamese_model.pth`) + 4-TTA + calibrated weights + illumination-normalized vehicle & structural salience.
+- **`two_stage_routing`:** Stage-1 fast baseline scan -> ARES escalation -> Stage-2 `hybrid_enhanced` on uncertain crops only (`< 100%` pixels computed).
+- **`finetuned_vhr`:** Single fine-tuned VHR ResNet-34 CBAM Siamese U-Net (`CDD_Real`).
+- **`deep_siamese`:** Base ResNet-34 CBAM Siamese building model.
+- **`baseline`:** Fast differential + Sobel classical baseline.
+
+---
+
+## 🛡️ Kanpur Sensitivity Zones & Live Map Dashboard
+
+- **Real Geospatial Dataset (`SatQuery/data/sensitivity_zones_kanpur.geojson`):** 441 genuine **OpenStreetMap (ODbL) / Esri India Living Atlas** polygons across Kanpur Nagar & Kanpur Dehat (`180` government/public land, `161` river/floodplain, `56` forest/eco-sensitive, `36` defence/airport buffers including Kanpur Cantonment & Chakeri Airport, `8` protected reserves).
+- **UI Filtering & Separation:** Interactive map/canvas filter tabs (`All Changes` | `Buildings` | `Vehicles` | `Grass / Veg` | `Zone Alerts`) and `Zones` polygon toggle. Vehicles and grass/vegetation never trigger sensitivity-zone alerts (`0 J`); outside-zone buildings inside Kanpur are cleared as `CLEAR_SUITABLE_CONSTRUCTION` (`0 J`).
+- **Launch Live 4-Page Mission Control Server:**
+  ```powershell
+  python SatQuery/examples/launch_orbitra_ui.py
+  ```
+  Serves `http://127.0.0.1:8000` with endpoints `/api/health`, `/api/sensitivity_zones?bbox=...`, `/api/analyze`, and `/api/analyze_aoi`.
 
 ---
 
@@ -212,6 +262,17 @@ python -c "import json, sys; sys.path.insert(0, 'ARES'); from ares.schemas.satqu
 ---
 
 ## 📋 Running Implementation Log
+
+### Update: 2026-12-07 — Real Kanpur Sensitivity Zones, Two-Stage Compute Routing, Wayback Reliability & Multi-Page UI
+- **Summary:**
+  1. **Real Kanpur Sensitivity Zones (`sensitivity_zones.py` + `download_kanpur_sensitivity_zones.py`):** Downloaded **441 real legal OpenStreetMap (ODbL) / Esri India** polygons (`sensitivity_zones_kanpur.geojson`: 180 `government_land`, 161 `river_floodplain`, 56 `forest_ecosensitive`, 36 `defence_buffer`, 8 `protected_reserve`). Implemented WGS-84 point-in-polygon matching separating `ILLEGAL_ZONE_ALERT` / `RESTRICTED_ZONE_ALERT` buildings from `CLEAR_SUITABLE_CONSTRUCTION` (`0 J`) and `MAP_ONLY_NON_STRUCTURAL` (`vehicle`/`grass`, never triggers sensitivity alerts).
+  2. **Two-Stage Live Compute Routing & Hybrid VHR (`web_server.py`, `hybrid_detector.py`):** Added Stage-1 baseline scan -> ARES routing -> Stage-2 `hybrid_enhanced` crop inference, alongside dual-checkpoint gated consensus + 4-TTA + vehicle salience.
+  3. **Live Map Imagery Fetcher (`live_map_fetcher.py`):** Added Esri World Imagery Wayback (`0.5–1.2m` sub-meter) with 24h disk catalog cache (`waybackconfig.json`), 3-attempt tile retries, `20 km²` Auto threshold, and Sentinel-2 L2A (`10m`) fallback diagnostics.
+  4. **4-Page Interactive Dashboard (`dashboard_generator.py`):** Added multi-page navigation (`Operations & Live Map`, `ARES Triage & Energy`, `Models & Calibration`, `Upload & GIS Hub`), interactive `All Changes | Buildings | Vehicles | Grass / Veg | Zone Alerts` filters, `Zones` Leaflet polygon toggle, and `Sensitivity Zone Match` card.
+- **Checks Performed:**
+  - `python -m unittest discover -s SatQuery/tests -t SatQuery -v` (**70/70 passed**)
+  - `python -m unittest discover -s ARES/tests -t ARES -v` (**74/74 passed**)
+  - Browser-verified `http://127.0.0.1:8000` (`GET /api/sensitivity_zones`, Kanpur Cantonment `2018-05-16 -> 2026-04-30` at `0.745m GSD`, filter tabs & polygon toggle).
 
 ### Update: 2026-11-18 — Milestone 6: Interface Promotion to v1.0.0, ImagePairResolver, & Closed-Loop State Mutation
 - **Summary:** Coordinated formal schema promotion from `v1.0.0-provisional` to `v1.0.0` with ARES lead (Vaibhav) following successful source imagery wiring and state mutation:

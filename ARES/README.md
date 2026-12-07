@@ -34,8 +34,21 @@ ARES/
 
 1. **Internal Joules:** All energy math, kinematics, and internal states operate strictly in **Joules (J)**. Watt-hours (Wh) are derived solely for user display ($1\text{ Wh} = 3600\text{ J}$).
 2. **Decoupled Importance Scoring (`ares/scoring/`):**
-   - Operational importance weights ($\{1.0, 2.0, 4.0\}$) are assigned based on semantic change categories and zone multipliers (e.g., $1.5\times$ for protected conservation areas).
+   - Operational importance weights ($\{1.0, 2.0, 4.0\}$) are assigned based on semantic change categories (including live SatQuery classes `building`, `vehicle`, `grass`, `other`) and spatial `zone_multipliers`:
+     - `government_land`: $2.2\times$, `defence_buffer`: $2.0\times$, `forest_ecosensitive`: $2.0\times$, `river_floodplain`: $2.0\times$, `railway_row`: $1.8\times$, `heritage_buffer`: $1.8\times$, `protected_reserve`: $1.5\times$, `standard_zone`: $1.0\times$.
+     - Non-alert categories: `clear_unrestricted` ($0.4\times$) for buildings outside restricted zones and `map_only_non_structural` ($0.25\times$) for vehicles/grass.
    - Importance reflects operational consequence, kept strictly independent of vision detector confidence ($[0.0, 1.0]$). Tagged as `ASSUMED`.
+
+```mermaid
+flowchart LR
+    SQ["SatQuery Record + Zone Match"] --> C{"Legal Triage Bucket"}
+    C -->|"Vehicle / Grass"| MO["NONE (0 J · Map View Only)"]
+    C -->|"Building Outside Zones"| CL["CLEAR (0 J · Suitable Area)"]
+    C -->|"Building Inside Sensitivity Zone"| SC["ImportanceScorer (w = 4.0 x Zone Mult)"]
+    SC --> POL["Policy B0-B4 + ReturnReserveCalculator"]
+    POL -->|"Reserve OK"| ACT["RECAPTURE / STRONGER_MODEL / HUMAN_REVIEW"]
+    POL -->|"Reserve Tight"| DEF["DEFERRED / RETURN_HOME"]
+```
 3. **Action Cost & Outcome Models (`ares/actions/`):**
    - **`RECAPTURE`**: Models UAV flight transit, hover dwell, sensor capture, edge compute, and telemetry. Flight energy dominates ($>80\%$). Outcome cuts uncertainty by $\sim 70\%$.
    - **`STRONGER_MODEL`**: Models high-capacity inference on edge accelerator or server offload. Zero flight/hover energy. Outcome cuts uncertainty by $\sim 40\%$.
@@ -89,7 +102,7 @@ python -m unittest discover -s tests -v
 | 16-19 | B3 Joint Policy: joint candidate-and-action selection with benefit/cost objective | **Completed (Milestone 4)** |
 | 20-23 | Policies B4 implementation and decision logging | **Completed (Milestone 5)** |
 | 20-23 | Matched-budget policy experiments and ablations | **Implemented (Milestone 6, simulated baseline)** |
-| 24-32 | Dashboard, end-to-end integration with SatQuery records, final reporting | Planned |
+| 24-32 | Dashboard, end-to-end integration with SatQuery records, final reporting | **Completed (Live 4-Page UI & Kanpur Zone Triage)** |
 
 ## Matched-Budget Policy Benchmark
 
@@ -114,6 +127,12 @@ The common utility metric is **weighted uncertainty reduction**: importance weig
 ---
 
 ## Running Implementation Log
+
+### Sensitivity Zone Multipliers & Live Dashboard Integration — 2026-12-07
+- **Summary:** Expanded `ImportanceScoringConfig` (`ARES/ares/scoring/importance.py`) to support real Kanpur sensitivity-zone categories (`government_land: 2.2`, `forest_ecosensitive: 2.0`, `river_floodplain: 2.0`, `railway_row: 1.8`, `heritage_buffer: 1.8`, `clear_unrestricted: 0.4`, `map_only_non_structural: 0.25`) and live SatQuery semantic aliases (`building`, `vehicle`, `grass`, `other`), preserving all existing `protected_reserve` (`1.5`), `defence_buffer` (`2.0`), and `standard_zone` (`1.0`) defaults.
+- **Integration Behavior:** Wired `ImportanceScorer` into `SatQuery/satquery/web_server.py` alongside `SensitivityZoneMatcher` so `MAP_ONLY_NON_STRUCTURAL` (`vehicle`/`grass`) and `CLEAR_SUITABLE_CONSTRUCTION` (outside Kanpur restricted zones) log `ActionType.NONE` at `0 J`, preserving full battery and return-reserve capacity for genuine sensitivity-zone structural alerts.
+- **Changed Files:** `ARES/ares/scoring/importance.py`, `ARES/tests/test_importance.py`, `ARES/README.md`.
+- **Checks Performed:** `python -m unittest discover -s ARES/tests -t ARES -v` (**74/74 passed**).
 
 ### Joint Verification on SatQuery Commit `a26abf6` — 2026-11-17
 - **Repository:** Rebased the ARES benchmark commit onto `a26abf6`. A tree comparison from `939b66a` to `a26abf6` shows upstream changes in `SatQuery/` only; ARES code was unchanged by those SatQuery commits.

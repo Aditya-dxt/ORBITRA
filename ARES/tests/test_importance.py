@@ -83,6 +83,12 @@ class TestImportanceScoring(unittest.TestCase):
         score_defence = scorer.evaluate_importance(c, zone_id="defence_buffer")
         self.assertEqual(score_defence.value, 4.0)
 
+        # Government land (2.2x) -> 4.4, Clear unrestricted (0.4x) -> 0.8
+        score_govt = scorer.evaluate_importance(c, zone_id="government_land")
+        self.assertEqual(score_govt.value, 4.4)
+        score_clear = scorer.evaluate_importance(c, zone_id="clear_unrestricted")
+        self.assertEqual(score_clear.value, 0.8)
+
     def test_unknown_category_fallback(self):
         scorer = ImportanceScorer(config=ImportanceScoringConfig(default_weight=2.0))
         c = self._make_candidate("unrecognized_alien_monolith", confidence=0.75)

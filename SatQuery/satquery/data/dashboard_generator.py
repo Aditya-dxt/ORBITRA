@@ -11,6 +11,7 @@ import os
 from typing import Dict, List, Optional, Any
 
 from .india_satellite_data import INDIAN_MISSION_ZONES
+from ..vision.sensitivity_zones import SensitivityZoneMatcher
 
 
 class MissionDashboardGenerator:
@@ -30,6 +31,7 @@ class MissionDashboardGenerator:
     def build_dashboard_data(self) -> Dict[str, Any]:
         """Aggregate data for all 4 Indian corridors into a single JSON bundle for the frontend."""
         zones_data = {}
+        zone_matcher = SensitivityZoneMatcher.from_default_kanpur()
 
         for z_key, z_info in INDIAN_MISSION_ZONES.items():
             meta_path = os.path.join(self.data_root, "india_scenes", f"{z_key}_meta.json")
@@ -72,6 +74,7 @@ class MissionDashboardGenerator:
                             act_cost = "150 J (0.04 Wh)"
                             act_badge = "badge-info"
 
+                        zmatch = zone_matcher.match_candidate(c)
                         candidates.append({
                             "candidate_id": c["candidate_id"],
                             "confidence": round(p, 4),
@@ -84,6 +87,15 @@ class MissionDashboardGenerator:
                             "local_grid": lg,
                             "transit_distance_m": round(dist_m, 1),
                             "coordinates": c["region"].get("coordinates", {}),
+                            "predicted_change": c.get("predicted_change", "building"),
+                            "change_view_group": zmatch.get("change_view_group", "building"),
+                            "spatial_in_zone": bool(zmatch.get("spatial_in_zone", False)),
+                            "zone_alert": bool(zmatch.get("zone_alert", False)),
+                            "legal_status": zmatch.get("legal_status", "OUTSIDE_DATASET_COVERAGE"),
+                            "primary_zone_type": zmatch.get("primary_zone_type", "clear_unrestricted"),
+                            "primary_zone_name": zmatch.get("primary_zone_name"),
+                            "restriction_level": zmatch.get("restriction_level", "NONE"),
+                            "zone_multiplier": zmatch.get("zone_multiplier", 1.0),
                             "timestamp": c.get("timestamp", "N/A"),
                             "ares_recommendation": ares_act,
                             "ares_cost": act_cost,
@@ -300,6 +312,10 @@ class MissionDashboardGenerator:
     .mode-tab { padding: 5px 11px; font-size: 11px; font-weight: 600; color: var(--text-muted); cursor: pointer; border-radius: 5px; border: none; background: transparent; transition: all 0.15s; }
     .mode-tab:hover { color: #ffffff; }
     .mode-tab.active { background: #0284c7; color: white; box-shadow: 0 2px 8px rgba(2, 132, 199, 0.4); }
+    .cfilter-bar { display: flex; align-items: center; gap: 4px; background: #101b33; border: 1px solid var(--border-subtle); border-radius: 7px; padding: 3px; flex-wrap: wrap; }
+    .cfilter-btn { display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px; font-size: 11px; font-weight: 600; color: #cbd5e1; background: transparent; border: 1px solid transparent; border-radius: 5px; cursor: pointer; transition: all 0.15s; }
+    .cfilter-btn:hover { background: rgba(56, 189, 248, 0.12); color: #ffffff; }
+    .cfilter-btn.active { background: rgba(14, 165, 233, 0.22); color: #ffffff; border-color: rgba(56, 189, 248, 0.55); }
     .viewport-canvas-container { position: relative; width: 100%; height: 560px; background: #04070f; display: flex; align-items: center; justify-content: center; }
     #viewer-stage { position: relative; width: 512px; height: 512px; box-shadow: 0 12px 36px rgba(0,0,0,0.75); border-radius: 8px; overflow: hidden; user-select: none; border: 1px solid rgba(148, 163, 184, 0.16); }
     .stage-layer { position: absolute; top: 0; left: 0; width: 512px; height: 512px; pointer-events: none; }
@@ -398,10 +414,12 @@ class MissionDashboardGenerator:
           <button class="mode-tab" data-mode="t1">T1</button>
           <button class="mode-tab" data-mode="t2">T2</button>
         </div>
-        <div style="display: flex; align-items: center; gap: 8px; font-size: 11px; color: #cbd5e1;">
-          <span style="display:inline-flex;align-items:center;gap:4px;"><span style="width:10px;height:10px;border-radius:2px;background:#facc15;display:inline-block;"></span>Vehicle</span>
-          <span style="display:inline-flex;align-items:center;gap:4px;"><span style="width:10px;height:10px;border-radius:2px;background:#ef4444;display:inline-block;"></span>Building</span>
-          <span style="display:inline-flex;align-items:center;gap:4px;"><span style="width:10px;height:10px;border-radius:2px;background:#38bdf8;display:inline-block;"></span>Grass / Other</span>
+        <div class="cfilter-bar" title="Filter map, overlay &amp; detection list by change category">
+          <button type="button" class="cfilter-btn active" data-cfilter="all" onclick="setChangeFilter('all')">All Changes</button>
+          <button type="button" class="cfilter-btn" data-cfilter="building" onclick="setChangeFilter('building')"><span style="width:9px;height:9px;border-radius:2px;background:#ef4444;display:inline-block;"></span>Buildings</button>
+          <button type="button" class="cfilter-btn" data-cfilter="vehicle" onclick="setChangeFilter('vehicle')"><span style="width:9px;height:9px;border-radius:2px;background:#facc15;display:inline-block;"></span>Vehicles</button>
+          <button type="button" class="cfilter-btn" data-cfilter="grass" onclick="setChangeFilter('grass')"><span style="width:9px;height:9px;border-radius:2px;background:#38bdf8;display:inline-block;"></span>Grass / Veg</button>
+          <button type="button" class="cfilter-btn" data-cfilter="zone_alert" onclick="setChangeFilter('zone_alert')" title="Show structural changes overlapping Kanpur Sensitivity Zones"><span style="width:9px;height:9px;border-radius:2px;background:#f97316;display:inline-block;"></span>Zone Alerts</button>
         </div>
         <div id="swipe-control" style="display: flex; align-items: center; gap: 8px; font-size: 11px;">
           <span>Wipe:</span>
@@ -443,10 +461,11 @@ class MissionDashboardGenerator:
               <button type="button" class="map-btn" onclick="useMapViewAoi()"><i class="fa-solid fa-expand"></i> Use View</button>
               <button type="button" class="map-btn" onclick="clearMapAoi()" title="Clear AOI & detections"><i class="fa-solid fa-rotate-left"></i> Clear</button>
             </div>
-            <div class="map-glass" style="padding: 4px; display: flex; gap: 4px;">
+            <div class="map-glass" style="padding: 4px; display: flex; gap: 4px; flex-wrap: wrap;">
               <button type="button" class="map-btn active" data-basemap="sat" onclick="setMapBaseLayer('sat')">Satellite</button>
               <button type="button" class="map-btn" data-basemap="hybrid" onclick="setMapBaseLayer('hybrid')">Hybrid</button>
               <button type="button" class="map-btn" data-basemap="street" onclick="setMapBaseLayer('street')">Street</button>
+              <button id="btn-toggle-zones" type="button" class="map-btn active" onclick="toggleSensitivityZonesLayer()" title="Overlay Kanpur Sensitivity Zones (Military, Govt Land, Forest, Floodplain)"><i class="fa-solid fa-shield-halved"></i> Zones</button>
             </div>
           </div>
 
@@ -470,9 +489,9 @@ class MissionDashboardGenerator:
                 <div>
                   <label style="display: block; font-size: 10px; color: #94a3b8; margin-bottom: 2px;">Imagery Source</label>
                   <select id="map-source" class="map-ctrl-input">
-                    <option value="auto" selected>Auto (Sharp Wayback -&gt; S2)</option>
-                    <option value="wayback">Esri Wayback (Sub-Meter)</option>
-                    <option value="sentinel2">Sentinel-2 L2A (Exact Dates)</option>
+                    <option value="auto" selected>Auto (Sub-Meter Wayback -&gt; 10m S2)</option>
+                    <option value="wayback">Esri Wayback ONLY (Sub-Meter)</option>
+                    <option value="sentinel2">Sentinel-2 L2A (10m Native)</option>
                   </select>
                 </div>
                 <div>
@@ -542,6 +561,7 @@ class MissionDashboardGenerator:
             <span style="color: #38bdf8; font-weight: 700;"><i class="fa-solid fa-microchip"></i> LIVE SATQUERY + ARES RUN</span>
             <span id="live-meta-pill" style="background: rgba(56, 189, 248, 0.14); color: #bae6fd; padding: 3px 8px; border-radius: 6px; border: 1px solid rgba(56, 189, 248, 0.3);"></span>
             <span id="live-ares-pill" style="background: rgba(34, 197, 94, 0.14); color: #bbf7d0; padding: 3px 8px; border-radius: 6px; border: 1px solid rgba(34, 197, 94, 0.3);"></span>
+            <span id="live-warning-pill" style="display: none; background: rgba(245, 158, 11, 0.16); color: #fcd34d; padding: 3px 8px; border-radius: 6px; border: 1px solid rgba(245, 158, 11, 0.4);"></span>
           </div>
           <div style="display: flex; gap: 8px; flex-wrap: wrap;">
             <button type="button" onclick="downloadCustomJson('candidates')" style="background: #1e293b; color: #e2e8f0; border: 1px solid #475569; border-radius: 6px; padding: 4px 10px; font-size: 11px; cursor: pointer;"><i class="fa-solid fa-download"></i> Candidates JSON</button>
@@ -575,12 +595,19 @@ class MissionDashboardGenerator:
         <button type="button" class="btn-pill" style="padding:4px 9px; font-size:10px;" onclick="switchPage('page-ares')" title="Open full ARES Ledger">Ledger <i class="fa-solid fa-arrow-right"></i></button>
       </div>
       <div class="selected-candidate-panel">
-        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; gap: 6px; flex-wrap: wrap;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 6px; flex-wrap: wrap;">
           <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
             <strong style="font-size: 15px;" id="sel-cand-id">cand_sq_levir_001</strong>
             <span id="sel-cand-cat" class="badge" style="font-size: 10px;">Building</span>
           </div>
           <span class="badge badge-info" id="sel-cand-area">0.32 ha</span>
+        </div>
+        <div id="sel-zone-box" style="margin-bottom: 10px; padding: 7px 10px; border-radius: 7px; background: rgba(15, 23, 42, 0.75); border: 1px solid rgba(148, 163, 184, 0.18); display: flex; flex-direction: column; gap: 3px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; gap: 6px;">
+            <span style="font-size: 9px; text-transform: uppercase; color: var(--text-muted); letter-spacing: 0.04em;">Sensitivity Zone Match</span>
+            <span id="sel-zone-pill" class="badge badge-info" style="font-size: 9px;">CHECKING...</span>
+          </div>
+          <div id="sel-zone-detail" style="font-size: 10px; color: #cbd5e1; line-height: 1.3;">Evaluating Kanpur zone polygon coverage...</div>
         </div>
         <div class="meter-block">
           <div class="meter-label"><span>Calibrated Confidence (p):</span><span id="sel-conf-val" style="color: var(--accent-blue); font-weight: 700;">0.520</span></div>
@@ -990,11 +1017,14 @@ __ORBITRA_DATA_JSON__
     let liveMap = null;
     let mapBaseTileA = null;
     let mapLabelsLayer = null;
+    let mapSensitivityLayer = null;
     let mapAoiLayer = null;
     let mapResultLayer = null;
     let mapCandidateRects = {};
     let mapDrawActive = false;
     let selectedAoiBbox = null;
+    let activeChangeFilter = 'all';
+    let showSensitivityZonesLayer = true;
 
     function switchPage(pageId) {
       document.querySelectorAll('.app-nav-tab').forEach(btn => {
@@ -1072,8 +1102,16 @@ __ORBITRA_DATA_JSON__
 
       mapBaseTileA = L.tileLayer(SAT, { attribution: 'Imagery © Esri', maxZoom: 19 }).addTo(liveMap);
       mapLabelsLayer = L.tileLayer(LABELS, { maxZoom: 19, opacity: 0.9 });
+      mapSensitivityLayer = L.layerGroup().addTo(liveMap);
       mapAoiLayer = L.layerGroup().addTo(liveMap);
       mapResultLayer = L.layerGroup().addTo(liveMap);
+
+      let zoneReloadTimer = null;
+      liveMap.on('moveend', () => {
+        if (zoneReloadTimer) clearTimeout(zoneReloadTimer);
+        zoneReloadTimer = setTimeout(loadMapSensitivityZones, 250);
+      });
+      loadMapSensitivityZones();
 
       let startPt = null;
       let dragRect = null;
@@ -1193,6 +1231,95 @@ __ORBITRA_DATA_JSON__
       }
     }
 
+    function getCandidateViewGroup(c) {
+      if (c && c.change_view_group) return String(c.change_view_group).toLowerCase();
+      const s = String((c && c.predicted_change) || '').toLowerCase();
+      if (s.includes('vehicle') || s.includes('car') || s.includes('bus') || s.includes('truck')) return 'vehicle';
+      if (s.includes('building') || s.includes('construct') || s.includes('struct') || s.includes('infra') || s.includes('road') || s.includes('encroach')) return 'building';
+      return 'grass';
+    }
+
+    function matchesChangeFilter(c) {
+      if (!c) return false;
+      if (activeChangeFilter === 'all') return true;
+      if (activeChangeFilter === 'zone_alert') return !!c.zone_alert;
+      return getCandidateViewGroup(c) === activeChangeFilter;
+    }
+
+    function setChangeFilter(filterKey) {
+      activeChangeFilter = filterKey || 'all';
+      document.querySelectorAll('.cfilter-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.cfilter === activeChangeFilter);
+      });
+      const z = db.zones[activeZoneKey];
+      const searchEl = document.getElementById('cand-search');
+      const term = searchEl ? searchEl.value.toLowerCase() : '';
+      if (z && z.candidates) {
+        const filtered = z.candidates.filter(c =>
+          matchesChangeFilter(c) && (!term || c.candidate_id.toLowerCase().includes(term))
+        );
+        renderCandidatesList(filtered);
+        const countEl = document.getElementById('cand-count');
+        if (countEl) countEl.textContent = filtered.length;
+      }
+      drawOverlay();
+      if (viewMode === 'map') {
+        renderMapDetections();
+      }
+    }
+
+    function toggleSensitivityZonesLayer() {
+      showSensitivityZonesLayer = !showSensitivityZonesLayer;
+      const btn = document.getElementById('btn-toggle-zones');
+      if (btn) btn.classList.toggle('active', showSensitivityZonesLayer);
+      if (!liveMap || !mapSensitivityLayer) return;
+      if (showSensitivityZonesLayer) {
+        if (!liveMap.hasLayer(mapSensitivityLayer)) liveMap.addLayer(mapSensitivityLayer);
+        loadMapSensitivityZones();
+      } else {
+        if (liveMap.hasLayer(mapSensitivityLayer)) liveMap.removeLayer(mapSensitivityLayer);
+      }
+    }
+
+    function getZonePolygonStyle(zoneType) {
+      const t = String(zoneType || '').toLowerCase();
+      if (t === 'defence_buffer') return { color: '#ef4444', fillColor: '#ef4444', fillOpacity: 0.22, weight: 2 };
+      if (t === 'government_land') return { color: '#a855f7', fillColor: '#a855f7', fillOpacity: 0.20, weight: 1.8 };
+      if (t === 'forest_ecosensitive' || t === 'protected_reserve') return { color: '#10b981', fillColor: '#10b981', fillOpacity: 0.20, weight: 1.8 };
+      if (t === 'river_floodplain') return { color: '#06b6d4', fillColor: '#06b6d4', fillOpacity: 0.18, weight: 1.6 };
+      return { color: '#f59e0b', fillColor: '#f59e0b', fillOpacity: 0.18, weight: 1.6 };
+    }
+
+    async function loadMapSensitivityZones() {
+      if (!liveMap || !mapSensitivityLayer || typeof L === 'undefined' || !showSensitivityZonesLayer) return;
+      if (window.location.protocol === 'file:') return;
+      try {
+        const b = liveMap.getBounds();
+        const bboxParam = `${b.getWest().toFixed(5)},${b.getSouth().toFixed(5)},${b.getEast().toFixed(5)},${b.getNorth().toFixed(5)}`;
+        const res = await fetch(`/api/sensitivity_zones?bbox=${encodeURIComponent(bboxParam)}`);
+        if (!res.ok) return;
+        const fc = await res.json();
+        mapSensitivityLayer.clearLayers();
+        if (!fc || !fc.features || !fc.features.length) return;
+        L.geoJSON(fc, {
+          style: (feat) => getZonePolygonStyle(feat.properties && feat.properties.zone_type),
+          onEachFeature: (feat, layer) => {
+            const p = feat.properties || {};
+            layer.bindPopup(
+              `<div style="font-size:11px;line-height:1.4;">` +
+              `<b style="color:#f87171;">${p.restriction_level || 'RESTRICTED'} · ${p.zone_label || p.zone_type}</b><br>` +
+              `<b>${p.name || 'Sensitivity Zone'}</b><br>` +
+              `Authority: ${p.governing_authority || 'Govt'}<br>` +
+              `Importance Multiplier: <b>${p.importance_multiplier || 2.0}×</b><br>` +
+              `<span style="color:#64748b;font-size:10px;">Source: ${p.source || 'OSM ODbL'}</span></div>`
+            );
+          }
+        }).addTo(mapSensitivityLayer);
+      } catch (err) {
+        // Ignore transient offline errors
+      }
+    }
+
     function getCategoryStyle(predictedChange) {
       const s = String(predictedChange || '').toLowerCase();
       if (s.includes('vehicle') || s.includes('car') || s.includes('bus')) {
@@ -1230,17 +1357,25 @@ __ORBITRA_DATA_JSON__
       if (!z || !z.candidates) return;
 
       z.candidates.forEach(c => {
+        if (!matchesChangeFilter(c)) return;
         if (!c.geo_bounds || c.geo_bounds.length !== 2) return;
         const isSel = c.candidate_id === activeCandidateId;
         const cat = getCategoryStyle(c.predicted_change);
+        const zoneTag = c.zone_alert
+          ? `<br><span style="color:#ef4444;font-weight:700;">⚠️ SENSITIVITY ALERT: ${c.primary_zone_name || c.primary_zone_type} (${c.restriction_level})</span>`
+          : (c.legal_status === 'CLEAR_SUITABLE_CONSTRUCTION'
+              ? `<br><span style="color:#10b981;font-weight:700;">✅ CLEAR / SUITABLE AREA (Outside Sensitivity Zones)</span>`
+              : `<br><span style="color:#38bdf8;">🗺️ Map View Only (${cat.shortLabel} — no zone alert)</span>`);
 
+        const strokeCol = isSel ? '#ffffff' : (c.zone_alert ? '#f97316' : cat.color);
         const rect = L.rectangle(c.geo_bounds, {
-          color: isSel ? '#ffffff' : cat.color,
-          weight: isSel ? 3.5 : 2,
+          color: strokeCol,
+          weight: isSel ? 3.5 : (c.zone_alert ? 2.6 : 1.8),
+          dashArray: c.legal_status === 'CLEAR_SUITABLE_CONSTRUCTION' ? '4 3' : null,
           fillColor: cat.color,
-          fillOpacity: isSel ? 0.42 : 0.25
+          fillOpacity: isSel ? 0.42 : (c.zone_alert ? 0.30 : 0.20)
         }).bindPopup(
-          `<b>${c.candidate_id}</b> (${cat.label})<br>` +
+          `<b>${c.candidate_id}</b> (${cat.label})${zoneTag}<br>` +
           `Class: ${c.predicted_change || 'change'} | Area: ${Number(c.area_m2 || 0).toLocaleString()} m²<br>` +
           `Conf: ${c.confidence.toFixed(3)} | Uncert: ${c.uncertainty.toFixed(3)}<br>` +
           `ARES: <b>${c.ares_recommendation}</b> (${c.ares_cost})`
@@ -1523,11 +1658,24 @@ __ORBITRA_DATA_JSON__
       metaPill.textContent = `${meta.model_resolved || 'model'} | ${shape[0]}x${shape[1]} px | ${meta.candidate_count || 0} changes (${meta.changed_area_pct || 0}% area) | shift (${(meta.alignment_shift_px || [0,0]).join(', ')}) px${routingSuffix}`;
 
       if (rep.policy_id) {
-        aresPill.textContent = `ARES ${rep.policy_id}: ${rep.candidates_inspected || 0} inspected, ${rep.candidates_deferred || 0} deferred | Final Batt: ${Number(rep.final_battery_wh || 0).toFixed(2)}/${Number(rep.initial_battery_wh || 0).toFixed(2)} Wh | Safe Return: ${rep.safe_return_completed ? 'YES' : 'NO'}`;
+        const sens = rep.sensitivity_summary;
+        const sensSuffix = sens
+          ? ` | Zone Alerts:${sens.zone_alerts_count || 0} · Clear:${sens.clear_suitable_count || 0} · MapOnly(Veh/Grass):${sens.map_only_count || 0}`
+          : '';
+        aresPill.textContent = `ARES ${rep.policy_id}: ${rep.candidates_inspected || 0} inspected, ${rep.candidates_deferred || 0} deferred${sensSuffix} | Final Batt: ${Number(rep.final_battery_wh || 0).toFixed(2)}/${Number(rep.initial_battery_wh || 0).toFixed(2)} Wh | Safe Return: ${rep.safe_return_completed ? 'YES' : 'NO'}`;
       } else {
         aresPill.textContent = 'ARES Report Unavailable';
       }
 
+      const warnPill = document.getElementById('live-warning-pill');
+      if (warnPill) {
+        if (meta.warning) {
+          warnPill.textContent = meta.warning;
+          warnPill.style.display = 'inline-block';
+        } else {
+          warnPill.style.display = 'none';
+        }
+      }
       if (sensorEl && data.zone.sensor) sensorEl.textContent = data.zone.sensor;
       if (gsdBadge && data.zone.gsd_meters) gsdBadge.innerHTML = `<i class="fa-solid fa-crosshairs"></i> ${data.zone.gsd_meters}m GSD (Custom)`;
 
@@ -1605,14 +1753,20 @@ __ORBITRA_DATA_JSON__
         if (liveSummary) liveSummary.style.display = 'none';
       }
 
-      renderCandidatesList(z.candidates);
+      const filteredCands = (z.candidates || []).filter(c => matchesChangeFilter(c));
+      document.getElementById('cand-count').textContent = filteredCands.length;
+      renderCandidatesList(filteredCands);
 
-      if (z.candidates.length > 0) {
-        selectCandidate(z.candidates[0].candidate_id);
+      if (filteredCands.length > 0) {
+        selectCandidate(filteredCands[0].candidate_id);
       } else {
         activeCandidateId = null;
         document.getElementById('sel-cand-id').textContent = 'No changes detected';
         document.getElementById('sel-cand-area').textContent = '0 m²';
+        const zpEl = document.getElementById('sel-zone-pill');
+        const zdEl = document.getElementById('sel-zone-detail');
+        if (zpEl) { zpEl.textContent = 'NONE'; zpEl.className = 'badge badge-info'; }
+        if (zdEl) { zdEl.textContent = 'No candidates under active filter.'; }
         document.getElementById('sel-conf-val').textContent = '0.000';
         document.getElementById('sel-conf-bar').style.width = '0%';
         document.getElementById('sel-unc-val').textContent = '0.000';
@@ -1636,12 +1790,20 @@ __ORBITRA_DATA_JSON__
       list.innerHTML = '';
       candidates.forEach(c => {
         const cat = getCategoryStyle(c.predicted_change);
+        let zoneMini = '';
+        if (c.zone_alert) {
+          zoneMini = `<span style="padding:1px 5px;border-radius:4px;font-size:9px;font-weight:700;background:rgba(249,115,22,0.2);color:#fdba74;border:1px solid rgba(249,115,22,0.5);">ALERT</span>`;
+        } else if (c.legal_status === 'CLEAR_SUITABLE_CONSTRUCTION') {
+          zoneMini = `<span style="padding:1px 5px;border-radius:4px;font-size:9px;font-weight:700;background:rgba(16,185,129,0.18);color:#6ee7b7;border:1px solid rgba(16,185,129,0.45);">CLEAR</span>`;
+        } else if (c.legal_status === 'MAP_ONLY_NON_STRUCTURAL') {
+          zoneMini = `<span style="padding:1px 5px;border-radius:4px;font-size:9px;font-weight:600;background:rgba(56,189,248,0.14);color:#7dd3fc;border:1px solid rgba(56,189,248,0.35);">MAP</span>`;
+        }
         const row = document.createElement('div');
         row.className = `cand-item ${c.candidate_id === activeCandidateId ? 'active' : ''}`;
         row.dataset.id = c.candidate_id;
         row.innerHTML = `
           <div>
-            <strong>${c.candidate_id}</strong> <span style="padding:1px 5px;border-radius:4px;font-size:9px;font-weight:700;${cat.badgeStyle}">${cat.shortLabel}</span>
+            <strong>${c.candidate_id}</strong> <span style="padding:1px 5px;border-radius:4px;font-size:9px;font-weight:700;${cat.badgeStyle}">${cat.shortLabel}</span> ${zoneMini}
             <div style="font-size: 10px; color: var(--text-muted);">${c.area_ha} ha | ${c.transit_distance_m}m</div>
           </div>
           <span class="badge ${c.ares_badge}">${c.ares_recommendation.split(' ')[0]}</span>
@@ -1666,6 +1828,30 @@ __ORBITRA_DATA_JSON__
       if (catEl) {
         catEl.textContent = cat.label;
         catEl.setAttribute('style', `font-size: 10px; ${cat.badgeStyle}`);
+      }
+      const zpEl = document.getElementById('sel-zone-pill');
+      const zdEl = document.getElementById('sel-zone-detail');
+      if (zpEl && zdEl) {
+        if (cand.zone_alert) {
+          zpEl.textContent = `${cand.restriction_level || 'RESTRICTED'} ALERT`;
+          zpEl.className = 'badge badge-danger';
+          const zname = cand.primary_zone_name || cand.primary_zone_type || 'Restricted Zone';
+          zdEl.textContent = `Falls inside ${zname} (${Number(cand.zone_multiplier || 2.0).toFixed(1)}× priority) — ARES drone dispatch / triage active.`;
+        } else if (cand.legal_status === 'CLEAR_SUITABLE_CONSTRUCTION') {
+          zpEl.textContent = 'CLEAR · SUITABLE AREA';
+          zpEl.className = 'badge badge-success';
+          zdEl.textContent = 'Outside Kanpur sensitivity zones — permitted area; UAV sortie skipped to conserve battery.';
+        } else if (cand.legal_status === 'MAP_ONLY_NON_STRUCTURAL') {
+          zpEl.textContent = 'MAP ONLY (NO ZONE ALERT)';
+          zpEl.className = 'badge badge-info';
+          zdEl.textContent = cand.spatial_in_zone
+            ? `Non-structural (${cat.label}) inside ${cand.primary_zone_name || 'zone'} — shown on map, excluded from sensitivity alerts.`
+            : `Non-structural (${cat.label}) — shown & filterable on map; does not trigger sensitivity alerts.`;
+        } else {
+          zpEl.textContent = 'OUTSIDE KANPUR DATASET';
+          zpEl.className = 'badge badge-warning';
+          zdEl.textContent = 'Coordinates outside Kanpur sensitivity dataset extent; standard ARES fallback triage applied.';
+        }
       }
       document.getElementById('sel-cand-id').textContent = cand.candidate_id;
       document.getElementById('sel-cand-area').textContent = `${cand.area_ha} ha (${cand.area_m2.toLocaleString()} m²)`;
@@ -1710,9 +1896,10 @@ __ORBITRA_DATA_JSON__
     function drawOverlay() {
       ctx.clearRect(0, 0, 512, 512);
       const z = db.zones[activeZoneKey];
-      const denseScene = (z.candidates || []).length > 15;
+      const visible = (z.candidates || []).filter(c => matchesChangeFilter(c));
+      const denseScene = visible.length > 15;
 
-      z.candidates.forEach((c, idx) => {
+      visible.forEach((c, idx) => {
         const sx = 512 / (z.image_width || 512);
         const sy = 512 / (z.image_height || 512);
         const [rawXmin, rawYmin, rawXmax, rawYmax] = c.bbox_pixels;
@@ -1733,13 +1920,14 @@ __ORBITRA_DATA_JSON__
           ctx.fillRect(xmin, ymin, w, h);
         }
 
-        ctx.strokeStyle = cat.color;
-        ctx.lineWidth = isSelected ? 2.2 : 1.6;
+        ctx.strokeStyle = c.zone_alert ? '#f97316' : cat.color;
+        ctx.lineWidth = isSelected ? 2.4 : (c.zone_alert ? 2.1 : 1.5);
         ctx.strokeRect(xmin, ymin, w, h);
 
-        ctx.fillStyle = cat.color;
+        ctx.fillStyle = c.zone_alert ? '#fdba74' : cat.color;
         ctx.font = isSelected ? 'bold 10px sans-serif' : '10px sans-serif';
-        const lbl = (!denseScene || isSelected) ? c.candidate_id : `${cat.shortLabel}#${idx + 1}`;
+        const baseLbl = (!denseScene || isSelected) ? c.candidate_id : `${cat.shortLabel}#${idx + 1}`;
+        const lbl = c.zone_alert ? `⚠ ${baseLbl}` : baseLbl;
         ctx.fillText(lbl, xmin, Math.max(ymin - 3, 10));
       });
     }
@@ -1887,8 +2075,12 @@ __ORBITRA_DATA_JSON__
       document.getElementById('cand-search').oninput = (e) => {
         const term = e.target.value.toLowerCase();
         const z = db.zones[activeZoneKey];
-        const filtered = z.candidates.filter(c => c.candidate_id.toLowerCase().includes(term));
+        const filtered = (z.candidates || []).filter(c =>
+          matchesChangeFilter(c) && c.candidate_id.toLowerCase().includes(term)
+        );
         renderCandidatesList(filtered);
+        const countEl = document.getElementById('cand-count');
+        if (countEl) countEl.textContent = filtered.length;
       };
     }
 

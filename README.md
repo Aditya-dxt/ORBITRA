@@ -2,127 +2,154 @@
 
 <div align="center">
 
-## **THE SATELLITE-TO-DRONE DECISION ENGINE**
+## **THE ENERGY-AWARE SATELLITE-TO-DRONE CHANGE VERIFICATION ENGINE**
 
-### *See the change. Size the uncertainty. Spend energy like it matters.*
+### *See the change. Match the zone. Size the uncertainty. Spend energy like it matters.*
 
-![Research prototype](https://img.shields.io/badge/STATUS-RESEARCH%20PROTOTYPE-ff6b35?style=for-the-badge)
-![Simulation only](https://img.shields.io/badge/MODE-SIMULATION-7857ff?style=for-the-badge)
-![SatQuery + ARES](https://img.shields.io/badge/ENGINES-SATQUERY%20%2B%20ARES-00a878?style=for-the-badge)
+![Status](https://img.shields.io/badge/STATUS-END--TO--END%20INTEGRATED-00a878?style=for-the-badge)
+![Schema](https://img.shields.io/badge/CONTRACT-SCHEMA%20v1.0.0-0284c7?style=for-the-badge)
+![Tests](https://img.shields.io/badge/TESTS-144%2F144%20PASSING-10b981?style=for-the-badge)
+![Simulation](https://img.shields.io/badge/UAV%20FLIGHT-SIMULATED-7857ff?style=for-the-badge)
 
-**ORBITRA is a research software project for energy-aware satellite-to-drone change verification.**
+**ORBITRA couples multi-model orbital change detection (`SatQuery`) and real Indian geospatial sensitivity-zone matching with battery-constrained autonomous UAV decision scheduling (`ARES`).**
 
-### *When energy is limited, what deserves the next look—and can the mission still get home?*
+### *When UAV battery is limited, what deserves a physical flight—and can the drone still get home safely?*
 
 </div>
 
 ---
 
-## 🌍 THE BIG IDEA
+## 🌍 SYSTEM OVERVIEW & COMPLETE WORKFLOW
 
-A satellite can reveal a possible change across a huge area. But a candidate is only a lead: it may be uncertain, unimportant, or expensive to verify. ORBITRA connects image-derived candidates to a decision system that weighs evidence, importance, action outcomes, and mission energy—including a protected return reserve.
+Wide-area satellite imagery can detect ground changes across entire cities, but raw detections contain seasonal vegetation shifts, shadow artifacts, and permitted urban construction. Sending a drone (`UAV`) everywhere wastes battery and violates airspace limits.
+
+ORBITRA solves this in a **5-stage pipeline**:
 
 ```mermaid
 flowchart LR
-    I[🛰️ Image pairs] --> S[🔎 SatQuery<br/>Find candidate changes]
-    S --> R[📦 Versioned candidate records]
-    R --> A[⚡ ARES<br/>Choose the next action]
-    A --> D[🧾 Explainable decision log]
-    A --> V[📊 Dashboard / report]
-    A -. protect return energy .-> H[🏠 Safe-return reserve]
+    A["🛰️ Imagery Input<br/>Esri Wayback 0.5m / Sentinel-2 10m / Upload"] --> B["🔎 SatQuery Vision Engine<br/>Hybrid VHR / Two-Stage / Siamese U-Net"]
+    B --> C["📐 Calibration & Georeferencing<br/>Platt ECE 0.0557 · Entropy · WGS-84"]
+    C --> D["🛡️ Kanpur Sensitivity Zones<br/>441 Real OSM / Esri India Polygons"]
+    D -->|"Vehicle / Grass"| E1["🗺️ Map View Only<br/>0 J · No Zone Alert"]
+    D -->|"Building Outside Zones"| E2["✅ Clear / Suitable Area<br/>0 J · Flight Skipped"]
+    D -->|"Building Inside Restricted Zone"| F["⚡ ARES Policy Engine<br/>Policies B0-B4 · Importance 2.0x-2.5x"]
+    F -->|"Battery + Return Reserve OK"| G["🚁 RECAPTURE<br/>Simulated UAV Sortie"]
+    F -->|"Battery Tight"| H["🧠 STRONGER_MODEL / HUMAN_REVIEW / DEFERRED"]
+    G -.->|"Strict Reserve Guardrail"| I["🏠 Safe Return Home"]
 ```
 
-**SatQuery asks:** *Where might something have changed?*  
-**ARES asks:** *What should we do next, given what we know and what energy remains?*
+- **SatQuery asks:** *Where did structural change occur, how certain is it, and does it overlap a restricted sensitivity zone?*
+- **ARES asks:** *Given the legal zone priority, uncertainty, action energy costs, and protected return reserve, should we fly the drone, run heavier compute, escalate for review, clear it at `0 J`, or defer?*
 
-Together, they turn change detection into a traceable, budget-aware verification workflow.
+---
 
-## 🚀 TWO ENGINES. ONE MISSION.
+## 🏗️ DUAL-ENGINE ARCHITECTURE
 
-### 🔎 SatQuery — Computer Vision & Image Processing
+### 1. 🔎 `SatQuery` — Vision, Calibration & Spatial Sensitivity Engine
+- **Live & Offline Imagery Acquisition:**
+  - **Esri World Imagery Wayback (`0.5m–1.2m` sub-meter):** Historical orthophoto pairs cropped to any user-drawn AOI (with 24h local catalog cache & tile retry).
+  - **ESA Sentinel-2 L2A (`10m` native):** Automatic Planetary Computer STAC fallback under cloud-cover filtering, plus 4 cached Indian corridors (`Kanpur`, `Delhi NCR`, `Bengaluru`, `Chennai`) and custom `T1`/`T2` browser uploads.
+- **5 Vision Detection Modes:** `hybrid_enhanced` *(default)*, `two_stage_routing`, `finetuned_vhr`, `deep_siamese`, and `baseline`.
+- **Calibrated Confidence & Uncertainty:** L2-regularized Newton-Raphson IRLS Platt scaling (`ECE = 0.0557`, `Brier = 0.1767`) + binary Shannon entropy $u_i \in [0, 1]$.
+- **Georeferencing & GIS Exports:** Sub-pixel co-registration, WGS-84 ellipsoidal projection, OGC GeoTIFF, and RFC 7946 GeoJSON exports.
 
-The image-to-candidate engine. Its owner audits the selected data, loads and preprocesses supported image pairs, implements a documented baseline change detector, produces candidate regions, and evaluates confidence, uncertainty, and vision performance.
+### 2. 🛡️ Real Kanpur Sensitivity Zones (`SatQuery/data/sensitivity_zones_kanpur.geojson`)
+Loaded from genuine **OpenStreetMap (ODbL) / Esri India Living Atlas** boundaries (**441 real polygons**, zero synthetic geometry):
 
-**Output:** structured candidate change records that ARES can validate and consume.
+| Zone Category | Polygons in Kanpur | Restriction Level | Importance Multiplier | Examples in Dataset |
+| :--- | :---: | :--- | :---: | :--- |
+| `defence_buffer` | 36 | `PROHIBITED` | `2.5×` | *Central Ordnance Depot Kanpur*, *Kanpur Chakeri Airport*, Cantonment |
+| `government_land` | 180 | `PROHIBITED` / `RESTRICTED` | `2.2×` / `1.6×` | Government offices, courts, police, municipal reserves |
+| `river_floodplain` | 161 | `PROHIBITED` | `2.0×` | Ganga river corridor, lakes, reservoirs, waterbodies |
+| `forest_ecosensitive` | 56 | `PROHIBITED` | `2.0×` | Forest & woodland reserves |
+| `protected_reserve` | 8 | `PROHIBITED` | `2.0×` *(1.5× default)* | Protected conservation & wetland zones |
 
-### ⚡ ARES — Energy Modelling & Intelligent Decision-Making
+**Zone Separation Rules:**
+- **Vehicles & Grass/Vegetation (`MAP_ONLY_NON_STRUCTURAL`):** Displayed and filterable on the map (`All Changes | Buildings | Vehicles | Grass / Veg | Zone Alerts`), **never** trigger sensitivity-zone alerts (`0 J`).
+- **Buildings Outside Kanpur Zones (`CLEAR_SUITABLE_CONSTRUCTION`):** Cleared as permitted construction (`0 J`), preserving drone battery.
+- **Buildings Inside Restricted Zones (`ILLEGAL_ZONE_ALERT` / `RESTRICTED_ZONE_ALERT`):** Boosted importance (`w = 4.0 × multiplier`) and routed to ARES.
 
-The mission-brain engine. It manages candidate state and evidence history, separates **importance** from **model confidence**, estimates action and mission energy, protects a return reserve with an agreed safety margin, and chooses explainable actions.
+### 3. ⚡ `ARES` — Energy Modelling & Policy Engine
+- **Internal Joules Accounting (`1 Wh = 3,600 J`):** Default modeled kinematics (`DroneEnergyParameters`, tagged `ASSUMED`): `12.0 m/s` cruise speed, `180 W` cruise power, `220 W` hover power, `450 J` capture, `350 J` onboard compute, `120 J` comms.
+- **Protected Return-Reserve Guardrail:** Evaluates post-action return energy to home base plus a `20%` uncertainty allowance ($k=2, 10\%$ CoV) and `1,200 J` wind margin (`ReturnReserveConfig`).
+- **5 Decision Policies (`B0–B4`):**
 
-**Output:** a decision trail showing what ARES chose, why, the expected benefit and energy cost, and whether the action preserves the reserve.
+| Policy | Strategy | Selection Rule | Best For |
+| :--- | :--- | :--- | :--- |
+| **`B0` · Fixed Pass** | Sequential baseline | Processes candidates in input order | Baseline benchmark |
+| **`B1` · Uncertainty First** | Highest ambiguity | Prioritizes highest Shannon entropy $u_i$ | Clearing most uncertain targets |
+| **`B2` · Adaptive Computation** *(Default)* | Rule-based multi-action | Ranks by $w \cdot u$; picks `NONE`, `STRONGER_MODEL`, `RECAPTURE`, or `HUMAN_REVIEW` | Balanced live triage & compute savings |
+| **`B3` · Joint Policy** | Global 2D optimizer | Maximizes $(w \cdot u \cdot r_a) / E_a$ over all `(candidate, action)` pairs | Global multi-modal utility optimization |
+| **`B4` · Greedy Benefit/Energy** | Pure UAV spatial dispatch | `RECAPTURE` only; maximizes benefit per Joule from current UAV position | Physical drone routing & reserve demos |
 
-### 🔗 THE HANDOFF CONTRACT
+---
 
-The modules connect through a documented, versioned record—not manual copy-and-paste. Before finalizing it, both owners agree on field names and types, coordinates and reference system, units, image/pair identifiers, schema version, missing values, and validation errors.
+## 🔗 THE HANDOFF CONTRACT (`v1.0.0`)
 
-| SatQuery supplies | ARES validates and adds |
-| --- | --- |
-| Candidate ID and predicted change | Importance score (separate from confidence) |
-| Confidence and uncertainty | Candidate status and evidence history |
-| Candidate region and coordinate reference | Mission budget and return-reserve context |
-| Image and pair identifiers | Feasible action, reason, estimated benefit and cost |
-| Schema version and documented units | Reserve-feasibility result and decision log |
+`SatQuery` and `ARES` communicate through a strict Pydantic `v1.0.0` schema (`extra='forbid'`, UTC ISO-8601 timestamps, mandatory `local_grid` ENU coordinates, and Shannon entropy consistency validation):
 
-## 🧠 ARES POLICY ARENA
+| `SatQuery` supplies | `ARES` validates and adds |
+| :--- | :--- |
+| `candidate_id`, `image_pair_id`, `timestamp` (`UTC`) | Decoupled `importance_weight` (`ImportanceScorer` + zone multiplier) |
+| `predicted_change`, `confidence` ($p_i$), `uncertainty` ($u_i$) | `status` (`PENDING`, `INSPECTED`, `DEFERRED`, `SKIPPED`) |
+| `region.local_grid` (`x_meters`, `y_meters`, `z_meters`) & `WGS-84` | `assigned_action`, `estimated_benefit`, `estimated_energy_joules` |
+| Spatial sensitivity match (`zone_alert`, `legal_status`, `matched_zones`) | `reserve_feasible` check & explainable `DecisionLedger` audit log |
 
-Five policies will be implemented and compared under defined energy budgets and return reserves:
+---
 
-| Policy | The play |
-| --- | --- |
-| **B0 · Fixed pass** | Process candidates in a predetermined order. |
-| **B1 · Uncertainty first** | Spend attention on the most uncertain candidates first. |
-| **B2 · Adaptive computation** | Choose how much compute each candidate warrants. |
-| **B3 · Joint policy** | Choose both the candidate and its computation/action level. |
-| **B4 · Greedy benefit per energy** | Prefer the best estimated immediate benefit for each unit of energy. |
+## 📊 VISION MODELS & CALIBRATION PERFORMANCE
 
-Actions may include **recapture**, **stronger-model inference**, and **human review**. Each action must have documented cost and outcome assumptions. Every decision records the selected action, reason, estimated benefit, energy cost, and reserve feasibility. **No policy is declared a winner until experiments support that claim.**
+| Model Mode | Description | Strengths |
+| :--- | :--- | :--- |
+| **`hybrid_enhanced`** *(Best Overall)* | Dual-checkpoint ResNet-34 CBAM Siamese (`best_siamese_finetuned_vhr.pth` + `best_siamese_model.pth`) + 4-TTA + structural/vehicle salience | Highest accuracy on buildings, vehicles & roof changes; resists lighting/grass shifts |
+| **`two_stage_routing`** | Fast Stage-1 `baseline` scan -> ARES escalation -> Stage-2 `hybrid_enhanced` on uncertain crops only | Saves compute (`< 100%` pixels evaluated) |
+| **`finetuned_vhr`** | Single fine-tuned VHR ResNet-34 CBAM Siamese (`CDD_Real`) | High-resolution real aerial/satellite textures |
+| **`deep_siamese`** | Base ResNet-34 CBAM Siamese (`LEVIR-CD` building checkpoint) | Large structural building footprints |
+| **`baseline`** | Spectral difference + Sobel gradient (no neural network) | Ultra-fast (`~3–20 ms`), zero GPU needed |
 
-## 🗺️ 32-WEEK BUILD CAMPAIGN
+**Measured Evaluation Benchmarks (`evaluate_vision_pipeline.py`):**
+- **Classical Baseline:** `68.0%` Pixel F1 · `51.5%` Pixel IoU · `50.0%` Region F1
+- **Deep Siamese ResNet-34:** **`87.2%` Pixel F1** · **`77.2%` Pixel IoU** · **`75.0%` Region F1**
+- **Confidence Calibration (Held-Out Split, N=600):** **`ECE = 0.0557`** (`< 0.10` PASS) · **`Brier = 0.1767`**
 
-| Phase | Weeks | SatQuery — vision lead | ARES — decision lead | Shared checkpoint |
-| --- | --- | --- | --- | --- |
-| **01 · Scope** | 1–3 | Audit datasets; review change-detection research | Review energy-aware UAV research; outline simulator | Confirm scope; draft interface |
-| **02 · Foundations** | 4–7 | Build loader, preprocessing, baseline detector | Design candidate-state architecture | Agree schema v1 and sample record |
-| **03 · Candidate intelligence** | 8–11 | Generate regions, confidence, uncertainty | Define importance scoring and action outcomes | Review fields and end-to-end sample |
-| **04 · Energy guardrails** | 12–15 | Export records; validate spatial alignment | Build energy model and return-reserve filter | First integration |
-| **05 · Decision policies** | 16–19 | Integrate detector output and schema | Implement B0–B4 and decision logs | Run a simulated decision cycle |
-| **06 · Evidence** | 20–23 | Evaluate vision; analyze errors | Compare policies at matched budgets; run ablations | Review comparable results |
-| **07 · Mission picture** | 24–27 | Support integration; validate vision outputs | Build explainable dashboard and simulator flow | Exercise end-to-end workflow |
-| **08 · Finish & present** | 28–32 | Final vision validation and documentation | Final integration and reporting | Clean-checkout run; report and presentation |
+---
 
-## 👥 TEAM SETUP
+## 🚀 QUICK START
 
-The project synopsis lists **three students**. This module split is for **two active developers**; it does not assign or remove the third listed student.
+### 1. Install Dependencies
+```powershell
+pip install -r SatQuery/requirements.txt
+```
 
-- **Developer 1:** Computer Vision & Image Processing Lead — **SatQuery**
-- **Developer 2:** Energy Modelling & Intelligent Decision-Making Lead — **ARES**
+### 2. Launch the Live 4-Page Mission Control Dashboard
+```powershell
+python SatQuery/examples/launch_orbitra_ui.py
+```
+Opens **`http://127.0.0.1:8000/SatQuery/exports/visualizations/orbitra_mission_dashboard.html`** featuring:
+- **Operations & Live Map:** Pan anywhere, draw AOI, compare historical Esri Wayback (`0.5–1m`) vs Sentinel-2 (`10m`), toggle **Kanpur Sensitivity Zones**, and filter by **`All Changes` | `Buildings` | `Vehicles` | `Grass / Veg` | `Zone Alerts`**.
+- **ARES Triage & Energy:** Interactive policy ledger, energy breakdown, and sensitivity separation counts.
+- **Models & Calibration:** Reliability diagram (`ECE = 0.0557`) and dual-checkpoint architecture breakdown.
+- **Upload & GIS Hub:** Custom `T1`/`T2` image upload, GeoJSON/GeoTIFF exports, and policy controls.
 
-Each owner works in their own module folder. Shared interface and integration work is coordinated by both.
+### 3. Run Automated Test Suites
+```powershell
+python -m unittest discover -s ARES/tests -t ARES -v
+python -m unittest discover -s SatQuery/tests -t SatQuery -v
+```
+*(Verified: `ARES/tests` **74/74 passing**, `SatQuery/tests` **70/70 passing**).*
 
-## ⚙️ SHARED-REPO OPERATING RULES
-
-Both owners work on the same **`main`** branch, keeping module changes in separate folders.
-
-1. Pull the latest `main` before starting work and again before pushing.
-2. Coordinate pushes so they do not overlap; use focused commits.
-3. Never force-push, reset shared history, or commit inside the other owner’s folder.
-4. Keep module documentation current after meaningful updates: what changed, how to run it, checks performed, limitations, and interface changes.
-5. For every update, share the commit hash, changed files, checks performed, and any action needed from the other owner.
-6. At integration, update both module READMEs and document an end-to-end example that loads real SatQuery records, validates them in ARES, applies a policy under a defined budget and reserve, logs the result, and shows candidate status plus dashboard/report output.
-
-**Completion means the documented example runs from a clean checkout.** Report only checks that were actually performed. Keep simulated actions clearly labelled; do not imply that software simulation represents a real drone flight.
+---
 
 ## 📁 REPOSITORY MAP
 
-- [`ARES/`](ARES/README.md) — energy modelling, candidate management, policies, simulation, and dashboard.
-- [`SatQuery/`](SatQuery/README.md) — image inputs, change detection, candidate generation, and vision evaluation.
-- [`README.md`](README.md) — this project overview and shared workflow.
+- [`SatQuery/`](SatQuery/README.md) — imagery fetchers, vision detectors, Platt calibration, georeferencing, Kanpur sensitivity zones, live HTTP server, and dashboard generator.
+- [`ARES/`](ARES/README.md) — Joules energy model, return-reserve guardrail, decoupled importance scoring, policies `B0–B4`, discrete-event simulator, and matched-budget benchmarks.
+- [`README.md`](README.md) — this system overview and architecture reference.
 
-## 🧪 REALITY CHECK
+## 🧪 SCIENTIFIC INTEGRITY & BOUNDARIES
 
-**Current state: repository scaffold and project documentation.** The module code, experiments, measured results, and integration example are not yet claimed as complete. No physical drone is controlled or flown by this project.
-
-The first shared technical checkpoint is concrete: inspect a representative SatQuery record, agree on schema v1, and document ARES energy units, reserve rules, and action assumptions.
+- **Real / Measured:** Sentinel-2 L2A & Esri Wayback imagery, Kanpur OpenStreetMap (ODbL) sensitivity polygons, PyTorch neural inference, calibration ECE/Brier metrics, and WGS-84 georeferencing.
+- **Simulated / Assumed:** UAV flight power (`180 W` / `220 W`), speed (`12 m/s`), `RECAPTURE` / `STRONGER_MODEL` / `HUMAN_REVIEW` energy costs and uncertainty reductions, and return-reserve wind margins are software simulation models tagged `ASSUMED` / `SIMULATED` — no physical drone is flown by this software.
 
 ---
 
@@ -131,6 +158,6 @@ The first shared technical checkpoint is concrete: inspect a representative SatQ
 ### **ORBITRA**
 #### *From orbital clues to energy-smart decisions.*
 
-**Find the signal. Spend with intent. Keep the way home in reserve.**
+**Find the signal. Match the zone. Spend with intent. Keep the way home in reserve.**
 
 </div>

@@ -17,8 +17,10 @@ from datetime import date, datetime, timedelta
 import io
 import json
 import math
+from pathlib import Path
 import re
 import threading
+import time
 from typing import Any, Dict, List, Optional, Tuple
 import urllib.request
 
@@ -162,22 +164,58 @@ def choose_optimal_wayback_zoom(
 class LiveMapImageryFetcher:
     """Fetches real bi-temporal satellite/orthophoto pairs for arbitrary map AOI boxes."""
 
-    def __init__(self):
+    def __init__(self, cache_dir: Optional[Path] = None):
         self._lock = threading.Lock()
         self._wayback_releases: Optional[List[Dict[str, Any]]] = None
         self._sas_token: Optional[str] = None
         self._sas_fetched_at: Optional[datetime] = None
+        self._cache_dir = (
+            Path(cache_dir)
+            if cache_dir is not None
+            else Path(__file__).resolve().parents[2] / "data" / ".cache"
+        )
 
     def get_wayback_releases(self) -> List[Dict[str, Any]]:
-        """Loads and caches Esri World Imagery Wayback releases."""
+        """Loads and caches Esri World Imagery Wayback releases (memory + 24h disk cache)."""
         with self._lock:
             if self._wayback_releases is not None:
                 return self._wayback_releases
-        req = urllib.request.Request(
-            WAYBACK_CONFIG_URL, headers={"User-Agent": "ORBITRA-SatQuery/1.0"}
-        )
-        with urllib.request.urlopen(req, timeout=20) as resp:
-            raw = json.loads(resp.read().decode("utf-8"))
+
+        disk_cache = self._cache_dir / "waybackconfig.json"
+        raw: Optional[Dict[str, Any]] = None
+        if disk_cache.exists():
+            try:
+                age_sec = time.time() - disk_cache.stat().st_mtime
+                if age_sec < 86400:
+                    raw = json.loads(disk_cache.read_text(encoding="utf-8"))
+            except Exception:
+                raw = None
+
+        if raw is None:
+            last_err: Optional[Exception] = None
+            for attempt in range(3):
+                try:
+                    req = urllib.request.Request(
+                        WAYBACK_CONFIG_URL, headers={"User-Agent": "ORBITRA-SatQuery/1.0"}
+                    )
+                    with urllib.request.urlopen(req, timeout=30) as resp:
+                        raw = json.loads(resp.read().decode("utf-8"))
+                    try:
+                        self._cache_dir.mkdir(parents=True, exist_ok=True)
+                        disk_cache.write_text(json.dumps(raw), encoding="utf-8")
+                    except Exception:
+                        pass
+                    break
+                except Exception as exc:
+                    last_err = exc
+                    time.sleep(1.0 * (attempt + 1))
+            if raw is None:
+                # Fall back to stale disk cache if available
+                if disk_cache.exists():
+                    raw = json.loads(disk_cache.read_text(encoding="utf-8"))
+                else:
+                    raise RuntimeError(f"Failed to load Esri Wayback catalog: {last_err}")
+
         parsed = parse_wayback_catalog(raw)
         with self._lock:
             self._wayback_releases = parsed
@@ -204,24 +242,29 @@ class LiveMapImageryFetcher:
             self._sas_fetched_at = now
         return token
 
-    def _download_wayback_tile(self, url_template: str, z: int, row: int, col: int) -> Image.Image:
+    def _download_wayback_tile(
+        self, url_template: str, z: int, row: int, col: int
+    ) -> Tuple[Image.Image, bool]:
         url = (
             url_template.replace("{level}", str(z))
             .replace("{row}", str(row))
             .replace("{col}", str(col))
         )
-        req = urllib.request.Request(
-            url,
-            headers={
-                "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
-                "Accept": "image/jpeg,image/png,image/*",
-            },
-        )
-        try:
-            with urllib.request.urlopen(req, timeout=12) as resp:
-                return Image.open(io.BytesIO(resp.read())).convert("RGB")
-        except Exception:
-            return Image.new("RGB", (256, 256), (128, 128, 128))
+        for attempt in range(3):
+            req = urllib.request.Request(
+                url,
+                headers={
+                    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+                    "Accept": "image/jpeg,image/png,image/*",
+                },
+            )
+            try:
+                with urllib.request.urlopen(req, timeout=18) as resp:
+                    return Image.open(io.BytesIO(resp.read())).convert("RGB"), True
+            except Exception:
+                if attempt < 2:
+                    time.sleep(0.5 * (attempt + 1))
+        return Image.new("RGB", (256, 256), (128, 128, 128)), False
 
     def _fetch_wayback_crop(
         self, release: Dict[str, Any], bbox: List[float], zoom: int
@@ -239,13 +282,22 @@ class LiveMapImageryFetcher:
         canvas = Image.new("RGB", (cols * 256, rows * 256))
         coords = [(r, c) for r in range(y_min, y_max + 1) for c in range(x_min, x_max + 1)]
 
-        def fetch_one(rc: Tuple[int, int]) -> Tuple[int, int, Image.Image]:
+        def fetch_one(rc: Tuple[int, int]) -> Tuple[int, int, Image.Image, bool]:
             r, c = rc
-            return r, c, self._download_wayback_tile(release["url_template"], zoom, r, c)
+            img, ok = self._download_wayback_tile(release["url_template"], zoom, r, c)
+            return r, c, img, ok
 
+        ok_count = 0
         with ThreadPoolExecutor(max_workers=8) as pool:
-            for r, c, tile_img in pool.map(fetch_one, coords):
+            for r, c, tile_img, ok in pool.map(fetch_one, coords):
+                if ok:
+                    ok_count += 1
                 canvas.paste(tile_img, ((c - x_min) * 256, (r - y_min) * 256))
+
+        if coords and ok_count < max(1, int(math.ceil(0.75 * len(coords)))):
+            raise RuntimeError(
+                f"Esri Wayback tile fetch failed ({ok_count}/{len(coords)} tiles loaded for {release['date_str']})"
+            )
 
         px0 = max(0, int(round((tx0 - x_min) * 256)))
         py0 = max(0, int(round((ty0 - y_min) * 256)))
@@ -292,7 +344,7 @@ class LiveMapImageryFetcher:
 
         releases = self.get_wayback_releases()
         rel_t1, rel_t2 = select_wayback_releases(releases, t1_target, t2_target)
-        zoom = choose_optimal_wayback_zoom(bbox, max_grid_tiles=6, max_zoom=18)
+        zoom = choose_optimal_wayback_zoom(bbox, max_grid_tiles=8, max_zoom=18)
 
         img_pre = self._fetch_wayback_crop(rel_t1, bbox, zoom)
         img_post = self._fetch_wayback_crop(rel_t2, bbox, zoom)
@@ -448,8 +500,8 @@ class LiveMapImageryFetcher:
             )
             return res
 
-        # Auto mode: sharp Wayback for focused urban AOIs (<= 8 km^2), Sentinel-2 for wider regions or if Wayback had no update
-        if aoi_metrics["area_km2"] <= 8.0:
+        # Auto mode: sharp Wayback for AOIs <= 20 km^2, Sentinel-2 for regional zones or unchanged Wayback releases
+        if aoi_metrics["area_km2"] <= 20.0:
             try:
                 wb = self.fetch_wayback_pair(norm_bbox, t1_str, t2_str)
                 if not wb["identical_tiles"]:
@@ -458,14 +510,16 @@ class LiveMapImageryFetcher:
                 # No Wayback update between those two releases at this spot -> fall back to exact-date Sentinel-2
                 s2 = self.fetch_sentinel2_pair(norm_bbox, t1_str, t2_str, max_cloud=max_cloud)
                 s2["warning"] = (
-                    f"Esri Wayback tiles were unchanged between {wb['t1_actual_date']} and {wb['t2_actual_date']} here; switched automatically to Sentinel-2 L2A passes."
+                    f"Esri Wayback tiles were identical/unchanged between {wb['t1_actual_date']} and {wb['t2_actual_date']} at this location; switched to 10m/px Sentinel-2 L2A."
                 )
                 return s2
             except Exception as wb_exc:
                 s2 = self.fetch_sentinel2_pair(norm_bbox, t1_str, t2_str, max_cloud=max_cloud)
-                s2["warning"] = f"Wayback fallback to Sentinel-2 ({wb_exc})"
+                s2["warning"] = f"Esri Wayback request failed ({wb_exc}); fell back to 10m/px Sentinel-2 L2A."
                 return s2
 
         s2 = self.fetch_sentinel2_pair(norm_bbox, t1_str, t2_str, max_cloud=max_cloud)
-        s2["warning"] = None
+        s2["warning"] = (
+            f"AOI area ({aoi_metrics['area_km2']:.1f} km²) exceeds 20 km² sub-meter limit; used 10m/px Sentinel-2 L2A. Draw a smaller box for 0.5–1m Wayback sharpness."
+        )
         return s2

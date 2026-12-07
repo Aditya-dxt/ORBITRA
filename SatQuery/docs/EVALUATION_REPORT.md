@@ -31,7 +31,7 @@ Evaluated across 8 controlled benchmark scene topologies ranging from dense urba
 | **Region Precision** | 55.56% | **69.23%** | +13.67% | $\ge 60.0\%$ | ✅ PASSED |
 | **Region Recall** | 45.45% | **81.82%** | +36.37% | $\ge 50.0\%$ | ✅ PASSED |
 | **Region F1-Score** | 50.00% | **75.00%** | **+25.00%** | $\ge 50.0\%$ | ✅ PASSED |
-| **Mean Latency ($256\times256$)** | **4.8\text{ ms}** | 114.9\text{ ms} | $+110.1\text{ ms}$ | $\le 200\text{ ms}$ | ✅ REAL-TIME |
+| **Mean Latency ($256\times256$)** | **3.6\text{ ms}** | 128.6\text{ ms} | $+125.0\text{ ms}$ | $\le 200\text{ ms}$ | ✅ REAL-TIME |
 
 ### Key Architectural Takeaways:
 - **Sharp Structural Delineation:** The dual-stream Channel and Spatial Attention (CBAM) blocks in the Deep Siamese architecture suppress diffuse soil variations, yielding higher precision and sharp object boundaries.

@@ -45,6 +45,7 @@ from satquery.pipeline import SatQueryPipeline
 from satquery.vision.deep_detector import DeepSiameseChangeDetector
 from satquery.vision.georeferencing import MissionGeoreferencer
 from satquery.vision.hybrid_detector import HybridEnhancedChangeDetector
+from satquery.vision.sensitivity_zones import SensitivityZoneMatcher
 
 
 MAX_UPLOAD_IMAGE_DIM = 1024
@@ -128,6 +129,41 @@ class SatQueryUploadAnalyzer:
         self._lock = threading.Lock()
         self._detector_cache: Dict[str, DeepSiameseChangeDetector] = {}
         self.map_fetcher = LiveMapImageryFetcher()
+        self.zone_matcher = SensitivityZoneMatcher.from_default_kanpur()
+
+    @staticmethod
+    def _attach_geodetic_bounds(
+        candidate_dicts: List[Dict[str, Any]],
+        proc_w: int,
+        proc_h: int,
+        aoi_bbox: Optional[List[float]] = None,
+    ) -> Dict[str, List[List[float]]]:
+        """Interpolate exact WGS-84 bounds/centers for AOI detections without mutating v1 schema keys."""
+        geo_bounds_by_cid: Dict[str, List[List[float]]] = {}
+        if aoi_bbox is None or len(aoi_bbox) != 4 or proc_w <= 0 or proc_h <= 0:
+            return geo_bounds_by_cid
+        west, south, east, north = [float(v) for v in aoi_bbox]
+        for c in candidate_dicts:
+            cid = c["candidate_id"]
+            region = c.get("region") or {}
+            bbox = list(region.get("bbox_pixels") or [0, 0, 1, 1])
+            xmin_c = max(0, min(proc_w - 1, int(bbox[0])))
+            xmax_c = max(xmin_c + 1, min(proc_w, int(bbox[2])))
+            ymin_c = max(0, min(proc_h - 1, int(bbox[1])))
+            ymax_c = max(ymin_c + 1, min(proc_h, int(bbox[3])))
+            lon_min = west + (xmin_c / float(proc_w)) * (east - west)
+            lon_max = west + (xmax_c / float(proc_w)) * (east - west)
+            lat_max = north - (ymin_c / float(proc_h)) * (north - south)
+            lat_min = north - (ymax_c / float(proc_h)) * (north - south)
+            geo_bounds_by_cid[cid] = [
+                [round(lat_min, 6), round(lon_min, 6)],
+                [round(lat_max, 6), round(lon_max, 6)],
+            ]
+            coords = region.get("coordinates")
+            if isinstance(coords, dict):
+                coords["center_lat"] = round((lat_min + lat_max) / 2.0, 6)
+                coords["center_lon"] = round((lon_min + lon_max) / 2.0, 6)
+        return geo_bounds_by_cid
 
     def get_available_models(self) -> Dict[str, Any]:
         """Returns discovered model checkpoints and preferred default selection."""
@@ -140,6 +176,7 @@ class SatQueryUploadAnalyzer:
             "cuda_available": bool(HAS_TORCH and torch.cuda.is_available()),
             "device": self.device,
             "default_model": default_model,
+            "sensitivity_zones": self.zone_matcher.get_stats(),
             "models": {
                 "hybrid_enhanced": {
                     "available": True,
@@ -275,6 +312,7 @@ class SatQueryUploadAnalyzer:
         policy_id: str,
         battery_wh: float,
         allow_human_review: bool,
+        aoi_bbox: Optional[List[float]] = None,
     ) -> Tuple[
         List[Dict[str, Any]],
         np.ndarray,
@@ -306,11 +344,12 @@ class SatQueryUploadAnalyzer:
             binary_mask = cv2.resize(binary_mask, (proc_w, proc_h), interpolation=cv2.INTER_NEAREST)
 
         # Stage-1 ARES policy planning determines which targets escalate to STRONGER_MODEL
-        ares_map, ares_report, ledger_records = self._run_ares_simulation(
+        ares_map_s1, _, _ = self._run_ares_simulation(
             candidate_dicts=s1_cands,
             policy_id=policy_id,
             battery_wh=float(battery_wh),
             allow_human_review=bool(allow_human_review),
+            apply_sensitivity_triage=False,
         )
 
         with self._lock:
@@ -325,11 +364,11 @@ class SatQueryUploadAnalyzer:
         confirmed_count = 0
         rejected_count = 0
         kept_candidates: List[Dict[str, Any]] = []
-        rejected_ids = set()
+        stage2_notes_by_cid: Dict[str, str] = {}
 
         for cand in s1_cands:
             cid = cand["candidate_id"]
-            ares_info = ares_map.get(cid, {})
+            ares_info = ares_map_s1.get(cid, {})
             if ares_info.get("ares_recommendation") != "STRONGER_MODEL":
                 kept_candidates.append(cand)
                 continue
@@ -368,7 +407,6 @@ class SatQueryUploadAnalyzer:
             max_prob = float(sub_hm.max()) if sub_hm.size > 0 else 0.0
             if active_px == 0 and max_prob < threshold:
                 rejected_count += 1
-                rejected_ids.add(cid)
                 binary_mask[by0:by1, bx0:bx1] = 0
                 continue
 
@@ -385,23 +423,33 @@ class SatQueryUploadAnalyzer:
             cand["confidence"] = new_conf
             cand["uncertainty"] = new_unc
             cand["predicted_change"] = new_cls
-            prev_reason = str(ares_info.get("ares_reason", ""))
-            ares_info["ares_reason"] = (
+            stage2_notes_by_cid[cid] = (
                 f"[Stage-2 Hybrid VHR Confirmed: p {prev_conf:.2f}->{new_conf:.2f}, "
-                f"u {prev_unc:.2f}->{new_unc:.2f}] {prev_reason}"
-            ).strip()
+                f"u {prev_unc:.2f}->{new_unc:.2f}]"
+            )
             kept_candidates.append(cand)
 
+        geo_bounds_by_cid = self._attach_geodetic_bounds(
+            kept_candidates, proc_w=proc_w, proc_h=proc_h, aoi_bbox=aoi_bbox
+        )
+        ares_map, ares_report, ledger_records = self._run_ares_simulation(
+            candidate_dicts=kept_candidates,
+            policy_id=policy_id,
+            battery_wh=float(battery_wh),
+            allow_human_review=bool(allow_human_review),
+            georeferencer=geo,
+            geo_bounds_by_cid=geo_bounds_by_cid,
+            apply_sensitivity_triage=True,
+        )
+        for cid_note, prefix in stage2_notes_by_cid.items():
+            if cid_note in ares_map:
+                ares_map[cid_note]["ares_reason"] = (
+                    f"{prefix} {ares_map[cid_note].get('ares_reason', '')}"
+                ).strip()
         for rec in ledger_records:
             cid_rec = rec.get("candidate_id")
-            if cid_rec in rejected_ids:
-                rec["reason"] = (
-                    f"[Stage-2 Hybrid VHR Rejected Stage-1 False Positive] "
-                    f"{rec.get('reason', '')}"
-                ).strip()
-            elif cid_rec in ares_map and cid_rec not in rejected_ids:
-                if ares_map[cid_rec].get("ares_recommendation") == "STRONGER_MODEL":
-                    rec["reason"] = ares_map[cid_rec]["ares_reason"]
+            if cid_rec in stage2_notes_by_cid:
+                rec["reason"] = f"{stage2_notes_by_cid[cid_rec]} {rec.get('reason', '')}".strip()
 
         compute_pct = round(
             100.0 * float(np.count_nonzero(escalated_mask)) / float(max(1, proc_h * proc_w)),
@@ -437,6 +485,9 @@ class SatQueryUploadAnalyzer:
         policy_id: str,
         battery_wh: float,
         allow_human_review: bool,
+        georeferencer: Optional[MissionGeoreferencer] = None,
+        geo_bounds_by_cid: Optional[Dict[str, List[List[float]]]] = None,
+        apply_sensitivity_triage: bool = True,
     ) -> Tuple[Dict[str, Dict[str, Any]], Dict[str, Any], List[Dict[str, Any]]]:
         """Executes ARES autonomous mission simulation on SatQuery candidate records."""
         if not ARES_ROOT.exists():
@@ -450,25 +501,79 @@ class SatQueryUploadAnalyzer:
         )
         from ares.policies.b3_joint_policy import B3JointPolicy, B3JointPolicyConfig
         from ares.policies.b4_greedy_benefit_per_energy import B4GreedyBenefitPerEnergyPolicy
-        from ares.schemas.candidate_state import AresCandidateState, ImportanceTier
+        from ares.schemas.candidate_state import ActionType, AresCandidateState, ImportanceTier
         from ares.schemas.provenance import DataProvenance, ProvenanceValue
         from ares.schemas.satquery_record import SatQueryCandidateRecord as AresCandidateRecord
+        from ares.scoring.importance import ImportanceScorer
         from ares.simulation.simulator import MissionSimulationConfig, MissionSimulator
 
-        states: List[AresCandidateState] = []
+        scorer = ImportanceScorer()
+        bounds_map = geo_bounds_by_cid or {}
+
+        sim_states: List[AresCandidateState] = []
         state_by_id: Dict[str, AresCandidateState] = {}
+        zone_match_by_cid: Dict[str, Dict[str, Any]] = {}
+        pre_triaged_cids: Dict[str, Tuple[str, str, str, str]] = {}
+
         for item in candidate_dicts:
+            cid = item["candidate_id"]
             ares_rec = AresCandidateRecord(**item)
             state = AresCandidateState(detection=ares_rec)
-            change_type = str(item.get("predicted_change", "unknown")).lower()
-            if any(k in change_type for k in ("construction", "building", "road", "infra", "urban")):
-                state.set_importance(ImportanceTier.HIGH)
-            elif any(k in change_type for k in ("clear", "deforest", "vehicle", "car", "excavat")):
-                state.set_importance(ImportanceTier.MEDIUM)
+
+            probe = dict(item)
+            if cid in bounds_map:
+                probe["geo_bounds"] = bounds_map[cid]
+            zmatch = self.zone_matcher.match_candidate(probe, georeferencer=georeferencer)
+            zone_match_by_cid[cid] = zmatch
+
+            if apply_sensitivity_triage:
+                legal_status = zmatch["legal_status"]
+                if legal_status == "MAP_ONLY_NON_STRUCTURAL":
+                    scorer.apply_to_candidate_state(state, zone_id="map_only_non_structural")
+                    view_grp = zmatch["change_view_group"]
+                    in_zone_note = (
+                        f" Inside {zmatch['primary_zone_name']} but ignored for sensitivity alert."
+                        if zmatch["spatial_in_zone"]
+                        else ""
+                    )
+                    reason_msg = (
+                        f"Map-only {view_grp} change — shown & filterable on map; does not trigger "
+                        f"sensitivity-zone alerts or UAV dispatch.{in_zone_note}"
+                    )
+                    pre_triaged_cids[cid] = ("NONE (MAP VIEW ONLY)", "badge-info", "MAP_ONLY", reason_msg)
+                    state_by_id[cid] = state
+                    continue
+
+                if legal_status == "CLEAR_SUITABLE_CONSTRUCTION":
+                    scorer.apply_to_candidate_state(state, zone_id="clear_unrestricted")
+                    reason_msg = (
+                        "Outside Kanpur sensitivity zones — cleared as suitable/permissible "
+                        "construction area; UAV flight skipped (0.00 Wh saved)."
+                    )
+                    pre_triaged_cids[cid] = ("CLEAR (SUITABLE / NO FLIGHT)", "badge-success", "CLEARED", reason_msg)
+                    state_by_id[cid] = state
+                    continue
+
+                # Restricted/illegal zone alert OR outside loaded dataset coverage
+                scorer.apply_to_candidate_state(
+                    state,
+                    zone_id=(
+                        zmatch["primary_zone_type"]
+                        if zmatch["zone_alert"]
+                        else "standard_zone"
+                    ),
+                )
             else:
-                state.set_importance(ImportanceTier.LOW)
-            states.append(state)
-            state_by_id[ares_rec.candidate_id] = state
+                change_type = str(item.get("predicted_change", "unknown")).lower()
+                if any(k in change_type for k in ("construction", "building", "road", "infra", "urban")):
+                    state.set_importance(ImportanceTier.HIGH)
+                elif any(k in change_type for k in ("clear", "deforest", "vehicle", "car", "excavat")):
+                    state.set_importance(ImportanceTier.MEDIUM)
+                else:
+                    state.set_importance(ImportanceTier.LOW)
+
+            sim_states.append(state)
+            state_by_id[cid] = state
 
         pid = (policy_id or "B2").strip().upper()
         if pid == "B0":
@@ -501,7 +606,7 @@ class SatQueryUploadAnalyzer:
             initial_battery_joules=max(1.0, float(battery_wh)) * 3600.0
         )
         simulator = MissionSimulator(config=sim_config)
-        report = simulator.run_mission(policy=policy, candidates=states)
+        report = simulator.run_mission(policy=policy, candidates=sim_states)
 
         ledger_by_cid = {}
         for rec in simulator.ledger.records:
@@ -509,7 +614,39 @@ class SatQueryUploadAnalyzer:
                 ledger_by_cid[rec.candidate_id] = rec
 
         per_candidate: Dict[str, Dict[str, Any]] = {}
+        init_batt_j = float(report.initial_battery_joules)
+        ledger = [rec.model_dump(mode="json") for rec in simulator.ledger.records]
+
         for cid, st in state_by_id.items():
+            zmatch = zone_match_by_cid.get(cid, {})
+            if cid in pre_triaged_cids:
+                disp_label, badge_cls, st_status, reason_msg = pre_triaged_cids[cid]
+                per_candidate[cid] = {
+                    "ares_recommendation": "NONE",
+                    "ares_recommendation_label": disp_label,
+                    "ares_badge_override": badge_cls,
+                    "ares_status": st_status,
+                    "ares_energy_j": 0.0,
+                    "ares_energy_wh": 0.0,
+                    "ares_cost": _format_ares_cost(0.0),
+                    "ares_benefit": 0.0,
+                    "ares_reason": reason_msg,
+                    "importance_weight": float(st.importance_weight.value),
+                    "sensitivity_zone": zmatch,
+                }
+                ledger.append({
+                    "candidate_id": cid,
+                    "policy_id": pid,
+                    "selected_action": ActionType.NONE.value,
+                    "reserve_feasible": True,
+                    "action_energy_joules": 0.0,
+                    "remaining_battery_joules": float(report.final_battery_joules),
+                    "estimated_benefit": 0.0,
+                    "reason": reason_msg,
+                    "sensitivity_zone_status": zmatch.get("legal_status"),
+                })
+                continue
+
             rec = ledger_by_cid.get(cid)
             if rec is not None:
                 action_val = rec.selected_action.value
@@ -522,7 +659,10 @@ class SatQueryUploadAnalyzer:
                 energy_j = 0.0
                 status_val = "DEFERRED"
                 benefit_val = 0.0
-                reason_val = "Deferred due to return-reserve energy budget after higher-priority targets."
+                reason_val = "Deferred due to return-reserve energy budget after higher-priority sensitivity targets."
+
+            if zmatch.get("zone_alert") and zmatch.get("primary_zone_name"):
+                reason_val = f"[{zmatch['restriction_level']}: {zmatch['primary_zone_name']} · w={st.importance_weight.value:.1f}] {reason_val}"
 
             per_candidate[cid] = {
                 "ares_recommendation": action_val,
@@ -533,10 +673,28 @@ class SatQueryUploadAnalyzer:
                 "ares_benefit": round(benefit_val, 4),
                 "ares_reason": reason_val,
                 "importance_weight": float(st.importance_weight.value),
+                "sensitivity_zone": zmatch,
             }
 
-        ledger = [rec.model_dump(mode="json") for rec in simulator.ledger.records]
-        return per_candidate, report.model_dump(mode="json"), ledger
+        report_dict = report.model_dump(mode="json")
+        # Include accurate candidate separation counts for dashboard summary
+        alerts_cnt = sum(1 for z in zone_match_by_cid.values() if z.get("zone_alert"))
+        clear_cnt = sum(1 for z in zone_match_by_cid.values() if z.get("legal_status") == "CLEAR_SUITABLE_CONSTRUCTION")
+        map_only_cnt = sum(1 for z in zone_match_by_cid.values() if z.get("legal_status") == "MAP_ONLY_NON_STRUCTURAL")
+        outside_cnt = sum(1 for z in zone_match_by_cid.values() if z.get("legal_status") == "OUTSIDE_DATASET_COVERAGE")
+        report_dict["candidates_total"] = len(candidate_dicts)
+        report_dict["sensitivity_summary"] = {
+            "zone_alerts_count": alerts_cnt,
+            "clear_suitable_count": clear_cnt,
+            "map_only_count": map_only_cnt,
+            "outside_coverage_count": outside_cnt,
+            "building_count": sum(1 for z in zone_match_by_cid.values() if z.get("change_view_group") == "building"),
+            "vehicle_count": sum(1 for z in zone_match_by_cid.values() if z.get("change_view_group") == "vehicle"),
+            "grass_count": sum(1 for z in zone_match_by_cid.values() if z.get("change_view_group") == "grass"),
+            "initial_battery_wh": round(init_batt_j / 3600.0, 2),
+            "dataset": self.zone_matcher.get_stats(),
+        }
+        return per_candidate, report_dict, ledger
 
     def analyze_pair(
         self,
@@ -727,6 +885,10 @@ class SatQueryUploadAnalyzer:
                 policy_id=policy_id,
                 battery_wh=battery_wh,
                 allow_human_review=allow_human_review,
+                aoi_bbox=aoi_bbox,
+            )
+            geo_bounds_by_cid = self._attach_geodetic_bounds(
+                candidate_dicts, proc_w=proc_w, proc_h=proc_h, aoi_bbox=aoi_bbox
             )
             result = {
                 "model_mode": routing_meta["model_mode"],
@@ -766,12 +928,19 @@ class SatQueryUploadAnalyzer:
             if binary_mask.shape[:2] != (proc_h, proc_w):
                 binary_mask = cv2.resize(binary_mask, (proc_w, proc_h), interpolation=cv2.INTER_NEAREST)
 
-            # Run ARES autonomous verification planning on extracted candidates
+            geo_bounds_by_cid = self._attach_geodetic_bounds(
+                candidate_dicts, proc_w=proc_w, proc_h=proc_h, aoi_bbox=aoi_bbox
+            )
+
+            # Run ARES autonomous verification planning + spatial sensitivity zone triage
             ares_map, ares_report, ledger_records = self._run_ares_simulation(
                 candidate_dicts=candidate_dicts,
                 policy_id=policy_id,
                 battery_wh=float(battery_wh),
                 allow_human_review=bool(allow_human_review),
+                georeferencer=geo,
+                geo_bounds_by_cid=geo_bounds_by_cid,
+                apply_sensitivity_triage=True,
             )
 
         # Render Magma heatmap RGB
@@ -826,11 +995,15 @@ class SatQueryUploadAnalyzer:
             rec_label, ares_badge = badge_map.get(
                 rec_action, (str(rec_action), "badge-info")
             )
+            if ares_info.get("ares_recommendation_label"):
+                rec_label = str(ares_info["ares_recommendation_label"])
+            if ares_info.get("ares_badge_override"):
+                ares_badge = str(ares_info["ares_badge_override"])
             cost_str = ares_info.get("ares_cost", _format_ares_cost(0.0))
             lat_val = round(float(coords.get("center_lat", home_lat)), 6)
             lon_val = round(float(coords.get("center_lon", home_lon)), 6)
-            geo_bounds = None
-            if aoi_bbox is not None and len(aoi_bbox) == 4:
+            geo_bounds = geo_bounds_by_cid.get(cid)
+            if geo_bounds is None and aoi_bbox is not None and len(aoi_bbox) == 4:
                 west, south, east, north = [float(v) for v in aoi_bbox]
                 lon_min = west + (xmin_c / float(proc_w)) * (east - west)
                 lon_max = west + (xmax_c / float(proc_w)) * (east - west)
@@ -843,6 +1016,7 @@ class SatQueryUploadAnalyzer:
                 lat_val = round((lat_min + lat_max) / 2.0, 6)
                 lon_val = round((lon_min + lon_max) / 2.0, 6)
 
+            zmatch = ares_info.get("sensitivity_zone") or {}
             cand_entry = {
                 "candidate_id": cid,
                 "confidence": round(float(c["confidence"]), 4),
@@ -863,6 +1037,15 @@ class SatQueryUploadAnalyzer:
                     "center_lon": lon_val,
                 },
                 "predicted_change": str(c.get("predicted_change", "unknown")),
+                "change_view_group": zmatch.get("change_view_group", "building"),
+                "spatial_in_zone": bool(zmatch.get("spatial_in_zone", False)),
+                "zone_alert": bool(zmatch.get("zone_alert", False)),
+                "legal_status": zmatch.get("legal_status", "OUTSIDE_DATASET_COVERAGE"),
+                "primary_zone_type": zmatch.get("primary_zone_type", "clear_unrestricted"),
+                "primary_zone_name": zmatch.get("primary_zone_name"),
+                "restriction_level": zmatch.get("restriction_level", "NONE"),
+                "zone_multiplier": zmatch.get("zone_multiplier", 1.0),
+                "matched_zones": zmatch.get("matched_zones", []),
                 "ares_recommendation": rec_label,
                 "ares_cost": cost_str,
                 "ares_badge": ares_badge,
@@ -878,17 +1061,20 @@ class SatQueryUploadAnalyzer:
                 cand_entry["geo_bounds"] = geo_bounds
             dashboard_candidates.append(cand_entry)
 
-        # Put ARES-acted candidates first (RECAPTURE/STRONGER_MODEL/HUMAN_REVIEW before DEFERRED), largest first
+        # Put sensitivity-zone alerts & ARES sorties first (RECAPTURE/STRONGER_MODEL/HUMAN_REVIEW -> DEFERRED -> CLEAR -> MAP_ONLY)
         action_rank = {
             "RECAPTURE (UAV FLIGHT)": 0,
             "STRONGER_MODEL (DEEP SIAMESE)": 1,
             "HUMAN_REVIEW (ANALYST)": 2,
-            "NONE (CONFIRMED)": 3,
-            "DEFERRED (RESERVE LIMIT)": 4,
+            "DEFERRED (RESERVE LIMIT)": 3,
+            "CLEAR (SUITABLE / NO FLIGHT)": 4,
+            "NONE (CONFIRMED)": 4,
+            "NONE (MAP VIEW ONLY)": 5,
         }
         dashboard_candidates.sort(
             key=lambda item: (
-                action_rank.get(item["ares_recommendation"], 5),
+                0 if item.get("zone_alert") else 1,
+                action_rank.get(item["ares_recommendation"], 6),
                 -float(item["area_m2"]),
             )
         )
@@ -1047,6 +1233,36 @@ class OrbitraRequestHandler(SimpleHTTPRequestHandler):
         if clean_path == "/favicon.ico":
             self.send_response(HTTPStatus.NO_CONTENT)
             self.end_headers()
+            return
+
+        if clean_path == "/api/sensitivity_zones":
+            from urllib.parse import parse_qs, urlparse
+
+            parsed = urlparse(self.path)
+            qs = parse_qs(parsed.query)
+            matcher = (
+                self.analyzer.zone_matcher
+                if self.analyzer is not None
+                else SensitivityZoneMatcher.from_default_kanpur()
+            )
+            bbox_param = (qs.get("bbox") or [""])[0].strip()
+            if bbox_param:
+                try:
+                    w, s, e, n = [float(x) for x in bbox_param.split(",")]
+                    feats = matcher.zones_in_viewport(w, s, e, n)
+                except Exception:
+                    feats = []
+            else:
+                feats = matcher.zones_in_viewport(79.4, 25.9, 80.7, 27.1)
+            self._send_json(
+                HTTPStatus.OK,
+                {
+                    "status": "ok",
+                    "type": "FeatureCollection",
+                    "stats": matcher.get_stats(),
+                    "features": feats,
+                },
+            )
             return
 
         if clean_path == "/api/health":
